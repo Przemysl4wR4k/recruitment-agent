@@ -178,7 +178,7 @@ Najważniejsze pliki:
 - Nagłówki: CSP, HSTS, `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, COOP, CORP.
 - **CSP z nonce'em** generowanym na każde żądanie ([`src/proxy.ts`](src/proxy.ts)): skrypty bez `'unsafe-inline'`, więc wstrzyknięty `<script>` się nie wykona. API dostaje politykę `default-src 'none'`. Świadomie zostaje `style-src 'unsafe-inline'`: CSS nie wykonuje kodu, a bez tego nie działają atrybuty `style` w React.
 - **Zewnętrzna weryfikacja:**
-  - [Mozilla Observatory](https://developer.mozilla.org/en-US/observatory/analyze?host=recruitment-agent-rosy.vercel.app): **A+** (125 pkt, 12/12 testów).
+  - [Mozilla Observatory](https://developer.mozilla.org/en-US/observatory/analyze?host=recruitment-agent-rosy.vercel.app): **A+** (135 pkt, 12/12 testów).
   - Skan OWASP ZAP baseline ([`.github/workflows/zap.yml`](.github/workflows/zap.yml), uruchamiany ręcznie, tylko pasywny): brak alertów o wysokim ryzyku. Pozostałe dwa alerty średnie to świadomy `style-src 'unsafe-inline'` oraz `Access-Control-Allow-Origin: *` na publicznych plikach statycznych, ustawiane przez Vercel.
   - Serwer MCP sprawdzony oficjalnym [MCP Inspector](https://github.com/modelcontextprotocol/inspector) w trybie `--strict` (schemat narzędzia, wywołanie, odrzucenie złego tokenu, zbyt długiego pytania i nieznanego narzędzia).
 

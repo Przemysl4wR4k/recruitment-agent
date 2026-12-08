@@ -31,6 +31,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   poweredByHeader: false,
+  // Self-contained server bundle for the Docker image (Vercel ignores this).
+  output: process.env.BUILD_STANDALONE === "true" ? "standalone" : undefined,
   turbopack: {
     rules: {
       "*.css": {

@@ -36,6 +36,15 @@ jobs:
       - name: Dependency audit (fails on high/critical)
         run: npm audit --audit-level=high
 
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - name: Build image (not pushed)
+        run: docker build -t recruitment-agent:ci .
+
   secrets:
     name: Secret scan (gitleaks)
     runs-on: ubuntu-latest

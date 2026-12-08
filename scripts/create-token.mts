@@ -1,5 +1,5 @@
 // Bootstrap / CLI token creation (the admin panel does the same over HTTPS).
-// Usage: npx tsx scripts/create-token.ts --label "Owner" --role ADMIN --days 60 --max 2000
+// Usage: npm run token -- --label "Owner" --role ADMIN --days 60 --max 2000
 // The raw token is written to .local/<slug>.token (gitignored) and NEVER printed.
 import { config } from "dotenv";
 config({ path: ".env.local", quiet: true });

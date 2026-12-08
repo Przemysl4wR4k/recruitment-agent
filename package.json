@@ -12,7 +12,7 @@
     "typecheck": "npm run generate && tsc --noEmit",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "token": "tsx scripts/create-token.ts",
+    "token": "tsx scripts/create-token.mts",
     "start": "next start",
     "lint": "eslint"
   },

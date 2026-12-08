@@ -49,3 +49,5 @@ next-env.d.ts
 
 # local secrets for testing
 /.local/
+
+/src/generated/prisma

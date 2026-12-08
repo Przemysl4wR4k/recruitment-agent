@@ -1,6 +1,6 @@
-import { runAgentStream } from "@/lib/agent/core";
 import { LIMITS } from "@/lib/agent/config";
-import { chatRequestSchema, detectInjectionSignals } from "@/lib/agent/guard";
+import { chatRequestSchema } from "@/lib/agent/guard";
+import { prepareStream } from "@/lib/agent/service";
 import { readCookie, SESSION_COOKIE, verifySession } from "@/lib/auth";
 import { isSameOrigin, jsonError, readJsonBody } from "@/lib/http";
 
@@ -15,31 +15,26 @@ export async function POST(request: Request) {
     return jsonError(503, "agent_disabled", "The agent is temporarily disabled.");
   }
   if (!isSameOrigin(request)) return jsonError(403, "forbidden_origin", "Cross-origin request rejected.");
-  if (!verifySession(readCookie(request, SESSION_COOKIE))) {
-    return jsonError(401, "unauthorized", "Session missing or expired.");
-  }
 
   const body = await readJsonBody(request, LIMITS.bodyBytes);
   if (!body.ok) return body.response;
+
+  const token = await verifySession(readCookie(request, SESSION_COOKIE));
+  if (!token) return jsonError(401, "unauthorized", "Session missing or expired.");
+
   const parsed = chatRequestSchema.safeParse(body.data);
   if (!parsed.success) {
     return jsonError(400, "invalid_request", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
   }
 
-  const signals = detectInjectionSignals(parsed.data.message);
-  if (signals.length > 0) console.warn("[guard] injection signals", { signals });
+  const prepared = await prepareStream(token, "WEB", parsed.data);
+  if (!prepared.ok) return jsonError(prepared.status, prepared.code, prepared.message);
 
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      try {
-        await runAgentStream(parsed.data, (chunk) => controller.enqueue(encoder.encode(chunk)));
-      } catch (err) {
-        console.error("[agent] stream error", err);
-        controller.enqueue(encoder.encode("\n\n[Błąd połączenia z modelem. Spróbuj ponownie za chwilę. / Model connection error, please retry.]"));
-      } finally {
-        controller.close();
-      }
+      await prepared.run((chunk) => controller.enqueue(encoder.encode(chunk)));
+      controller.close();
     },
   });
 

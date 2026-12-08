@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { createSession, matchToken, SESSION_COOKIE, SESSION_TTL_SECONDS } from "@/lib/auth";
+import { authenticateToken, createSession, SESSION_COOKIE, SESSION_TTL_SECONDS } from "@/lib/auth";
 import { isSameOrigin, jsonError, readJsonBody } from "@/lib/http";
+import { clientIpHash, recordLogin, tooManyFailedLogins } from "@/lib/limits";
 
 const schema = z.object({ token: z.string().trim().min(1).max(256) }).strict();
 
@@ -10,16 +11,21 @@ export async function POST(request: Request) {
 
   const body = await readJsonBody(request, 1024);
   if (!body.ok) return body.response;
-  const parsed = schema.safeParse(body.data);
 
-  const hash = parsed.success ? matchToken(parsed.data.token) : null;
-  if (!hash) {
-    // Uniform slow failure: makes online guessing pointless (tokens are 256-bit anyway).
-    await new Promise((r) => setTimeout(r, 600));
-    return jsonError(401, "invalid_token", "Invalid access token.");
+  const ipHash = clientIpHash(request);
+  if (await tooManyFailedLogins(ipHash)) {
+    return jsonError(429, "too_many_attempts", "Too many failed attempts. Try again in 15 minutes.");
   }
 
-  const session = createSession(hash);
+  const parsed = schema.safeParse(body.data);
+  const token = parsed.success ? await authenticateToken(parsed.data.token) : null;
+  await recordLogin(ipHash, token !== null);
+  if (!token) {
+    await new Promise((r) => setTimeout(r, 500)); // uniform slow failure
+    return jsonError(401, "invalid_token", "Invalid, expired or revoked access token.");
+  }
+
+  const session = createSession(token.id);
   if (!session) return jsonError(503, "auth_not_configured", "Sessions are not configured.");
 
   return new Response(null, {

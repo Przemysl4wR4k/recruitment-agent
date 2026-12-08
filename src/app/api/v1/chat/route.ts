@@ -1,8 +1,7 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { runAgent } from "@/lib/agent/core";
 import { LIMITS } from "@/lib/agent/config";
-import { chatRequestSchema, detectInjectionSignals } from "@/lib/agent/guard";
-import { verifyBearer } from "@/lib/auth";
+import { chatRequestSchema } from "@/lib/agent/guard";
+import { askAgent } from "@/lib/agent/service";
+import { authenticateBearer } from "@/lib/auth";
 import { jsonError, readJsonBody } from "@/lib/http";
 
 // Node.js runtime is the default (Cache Components forbids the `runtime` export).
@@ -19,46 +18,39 @@ export async function POST(request: Request) {
     return jsonError(503, "agent_disabled", "The agent is temporarily disabled.");
   }
 
-  // 2. Auth first: unauthenticated requests never reach the model (cheap rejection).
-  if (!verifyBearer(request.headers.get("authorization"))) {
-    return jsonError(401, "unauthorized", "Missing or invalid bearer token.");
-  }
-
-  // 3. Size-capped body, then schema validation.
+  // 2. Size-capped body BEFORE any DB work, so junk is rejected cheaply.
   const body = await readJsonBody(request, LIMITS.bodyBytes);
   if (!body.ok) return body.response;
+
+  // 3. Auth: unauthenticated requests never reach the model.
+  const token = await authenticateBearer(request.headers.get("authorization"));
+  if (!token) return jsonError(401, "unauthorized", "Missing, invalid, expired or revoked bearer token.");
+
+  // 4. Schema validation.
   const parsed = chatRequestSchema.safeParse(body.data);
   if (!parsed.success) {
     return jsonError(400, "invalid_request", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
   }
 
-  const signals = detectInjectionSignals(parsed.data.message);
-  if (signals.length > 0) console.warn("[guard] injection signals", { signals });
-
-  try {
-    const result = await runAgent(parsed.data);
-    return Response.json(
-      {
-        reply: result.reply,
-        model: result.model,
-        usage: {
-          input_tokens: result.usage.inputTokens,
-          output_tokens: result.usage.outputTokens,
-          cache_read_tokens: result.usage.cacheReadTokens,
-          cost_usd: Number(result.usage.costUsd.toFixed(6)),
-        },
-      },
-      { headers: { "Cache-Control": "no-store" } },
-    );
-  } catch (err) {
-    if (err instanceof Anthropic.RateLimitError) {
-      return jsonError(429, "upstream_rate_limited", "The model provider is busy. Try again shortly.");
-    }
-    if (err instanceof Anthropic.APIError) {
-      console.error("[agent] upstream error", err.status, err.message);
-      return jsonError(502, "upstream_error", "The model provider returned an error.");
-    }
-    console.error("[agent] unexpected error", err);
-    return jsonError(500, "internal_error", "Unexpected error.");
+  // 5. Limits -> model -> guards -> usage log.
+  const out = await askAgent(token, "REST", parsed.data);
+  if (!out.ok) {
+    const res = jsonError(out.status, out.code, out.message);
+    if (out.retryAfterSeconds) res.headers.set("Retry-After", String(out.retryAfterSeconds));
+    return res;
   }
+
+  return Response.json(
+    {
+      reply: out.result.reply,
+      model: out.result.model,
+      usage: {
+        input_tokens: out.result.usage.inputTokens,
+        output_tokens: out.result.usage.outputTokens,
+        cache_read_tokens: out.result.usage.cacheReadTokens,
+        cost_usd: Number(out.result.usage.costUsd.toFixed(6)),
+      },
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

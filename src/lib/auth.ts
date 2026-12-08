@@ -1,41 +1,46 @@
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import type { TokenRole } from "@/generated/prisma/client";
+import { db } from "./db";
 
 /**
- * Interim token store (will be replaced by DB-backed tokens with expiry and quotas).
- * Tokens are never stored in plain text: API_TOKEN_HASHES holds comma-separated
- * SHA-256 hex digests. Fails closed: with no hashes configured, nobody gets in.
+ * Access tokens live in Postgres as SHA-256 hashes only. A token is 256 random
+ * bits, so a fast hash is sufficient (no brute-force risk, unlike human passwords).
+ * The raw token is shown exactly once at creation.
  */
+export type AuthedToken = { id: string; label: string; role: TokenRole; maxRequests: number };
+
 export function sha256Hex(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
 }
 
-function configuredHashes(): string[] {
-  return (process.env.API_TOKEN_HASHES ?? "")
-    .split(",")
-    .map((s) => s.trim().toLowerCase())
-    .filter((s) => /^[0-9a-f]{64}$/.test(s));
+export function generateRawToken(): string {
+  return `pr_${randomBytes(32).toString("base64url")}`;
 }
 
-/** Returns the stored hash matching the token, or null. Constant-time comparison. */
-export function matchToken(token: string): string | null {
-  if (!/^\S{16,256}$/.test(token)) return null;
-  const candidate = Buffer.from(sha256Hex(token), "hex");
-  let found: string | null = null;
-  for (const h of configuredHashes()) {
-    if (timingSafeEqual(candidate, Buffer.from(h, "hex"))) found = h;
-  }
-  return found;
+/** Looks up an active (not revoked, not expired) token. Hash lookup = constant-time w.r.t. the secret. */
+export async function authenticateToken(raw: string): Promise<AuthedToken | null> {
+  if (!/^\S{16,256}$/.test(raw)) return null;
+  const token = await db().accessToken.findUnique({ where: { tokenHash: sha256Hex(raw) } });
+  if (!token || token.revokedAt || token.expiresAt <= new Date()) return null;
+  return { id: token.id, label: token.label, role: token.role, maxRequests: token.maxRequests };
 }
 
-export function verifyBearer(authorization: string | null): string | null {
+async function authenticateTokenId(id: string): Promise<AuthedToken | null> {
+  const token = await db().accessToken.findUnique({ where: { id } });
+  if (!token || token.revokedAt || token.expiresAt <= new Date()) return null;
+  return { id: token.id, label: token.label, role: token.role, maxRequests: token.maxRequests };
+}
+
+export async function authenticateBearer(authorization: string | null): Promise<AuthedToken | null> {
   const match = /^Bearer\s+(\S+)$/i.exec(authorization ?? "");
-  return match ? matchToken(match[1]) : null;
+  return match ? authenticateToken(match[1]) : null;
 }
 
 // ---------------------------------------------------------------------------
-// Web chat sessions: a signed, short-lived cookie created after the visitor
-// enters their access token once. The cookie holds no secret, only the token
-// hash prefix (to attribute usage) and an expiry, signed with HMAC-SHA256.
+// Web sessions: a signed, short-lived cookie created after the visitor enters
+// their access token once. It holds no secret, only the token id and expiry,
+// signed with HMAC-SHA256. Every request re-checks the token in the DB, so
+// revoking a token ends its sessions immediately.
 // ---------------------------------------------------------------------------
 
 export const SESSION_COOKIE = "__Host-agent_session";
@@ -50,17 +55,16 @@ function sign(payload: string, secret: Buffer): string {
   return createHmac("sha256", secret).update(payload).digest("base64url");
 }
 
-export function createSession(tokenHash: string): string | null {
+export function createSession(tokenId: string): string | null {
   const secret = sessionSecret();
   if (!secret) return null;
   const payload = Buffer.from(
-    JSON.stringify({ sub: tokenHash.slice(0, 16), exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS }),
+    JSON.stringify({ sub: tokenId, exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS }),
   ).toString("base64url");
   return `${payload}.${sign(payload, secret)}`;
 }
 
-/** Returns the session subject (token hash prefix) or null if invalid/expired. */
-export function verifySession(cookieValue: string | undefined): string | null {
+export async function verifySession(cookieValue: string | undefined): Promise<AuthedToken | null> {
   const secret = sessionSecret();
   if (!secret || !cookieValue) return null;
   const [payload, signature] = cookieValue.split(".");
@@ -68,16 +72,15 @@ export function verifySession(cookieValue: string | undefined): string | null {
   const expected = Buffer.from(sign(payload, secret));
   const given = Buffer.from(signature);
   if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  let data: { sub?: unknown; exp?: unknown };
   try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8")) as { sub?: string; exp?: number };
-    if (typeof data.sub !== "string" || typeof data.exp !== "number") return null;
-    if (data.exp < Math.floor(Date.now() / 1000)) return null;
-    // The token behind the session must still be valid (revocation takes effect immediately).
-    if (!configuredHashes().some((h) => h.startsWith(data.sub!))) return null;
-    return data.sub;
+    data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
   } catch {
     return null;
   }
+  if (typeof data.sub !== "string" || typeof data.exp !== "number") return null;
+  if (data.exp < Math.floor(Date.now() / 1000)) return null;
+  return authenticateTokenId(data.sub);
 }
 
 export function readCookie(request: Request, name: string): string | undefined {
@@ -87,4 +90,10 @@ export function readCookie(request: Request, name: string): string | undefined {
     if (k === name) return v.join("=");
   }
   return undefined;
+}
+
+/** Session cookie (web) or Bearer token (API). */
+export async function authenticateRequest(request: Request): Promise<AuthedToken | null> {
+  if (request.headers.get("authorization")) return authenticateBearer(request.headers.get("authorization"));
+  return verifySession(readCookie(request, SESSION_COOKIE));
 }

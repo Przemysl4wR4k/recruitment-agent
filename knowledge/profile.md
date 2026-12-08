@@ -97,6 +97,11 @@ Przemek zbudował tego agenta w ramach etapu 1 rekrutacji, z Claude Code. Projek
 - Prywatnie z Claude Code buduje **wieloosobową grę karcianą online** (szczegóły w sekcji „Projekty poza pracą”). Grywalne demo stało po 1 dniu, drugiego dnia poprawki błędów, potem dalszy rozwój (ok. 90 commitów, X–XI 2026). Pracuje z AI w ustrukturyzowany sposób: plik `CLAUDE.md` z instrukcjami dla AI, dziennik postępów, roadmapa, dokumenty decyzji architektonicznych (ADR).
 - Z pomocą AI przygotował sobie materiały do nauki i rozmów technicznych: kompendium wiedzy ze swojego stacku (TypeScript, Angular, dostępność, Node.js i in.) z pytaniami o różnym poziomie trudności oraz własny zestaw zadań do ćwiczenia live codingu z automatycznie sprawdzającymi się testami (zamiast płatnych platform). Materiały są prywatne, nieopublikowane.
 - Formalnych kursów z AI nie robił. Wiedza pochodzi z praktyki.
+- **Kiedy nie ufa agentowi AI:** traktuje kod i odpowiedzi AI jak pracę kogoś, kogo trzeba sprawdzić. Przykłady z budowy tego agenta:
+  - zauważył, że bot zdradza zbyt wiele szczegółów o zabezpieczeniach, i kazał to ograniczyć;
+  - wyłapywał sformułowania w bazie wiedzy, które brzmiały nieprawdziwie lub mogły wprowadzać w błąd;
+  - gdy automatyczne testy zgłaszały błędy, sprawdzał, czy to błąd agenta, czy fałszywy alarm w samym teście (kilka okazało się błędami testów, więc poprawiono testy, a nie agenta);
+  - alerty skanera bezpieczeństwa (CodeQL) rozpatrywał pojedynczo: część naprawiono, a resztę świadomie odrzucono z uzasadnieniem.
 - Ten agent rekrutacyjny jest pierwszym zbudowanym przez niego agentem AI z własnym backendem. Powstał z Claude Code: Przemek projektował, podejmował decyzje, nadzorował i weryfikował, a większość kodu wygenerowało AI.
 
 ## Projekty poza etatem: prywatne i zlecenia (GitHub: github.com/Przemysl4wR4k)
@@ -120,7 +125,7 @@ Przemek zbudował tego agenta w ramach etapu 1 rekrutacji, z Claude Code. Projek
 - **Systemy operacyjne:** pracował na Linuksie i Windowsie. Na macOS musiałby się przestawić, ale nie spodziewa się z tym problemu.
 
 ## Dostępność i preferencje
-- **Lokalizacja:** mieszka w Szczecinku.
+- **Lokalizacja:** mieszka w Szczecinku, gdzie jest biuro MKM Labs, więc praca w biurze i spotkania u klientów nie są problemem.
 - **Tryb pracy:** preferuje pracę zdalną, ale bez problemu może pracować hybrydowo lub stacjonarnie.
 - **Relokacja:** możliwa. Najchętniej Poznań, Warszawa lub Wrocław, w razie potrzeby także inne miasta.
 - **Godziny pracy:** najchętniej elastyczne. Jeśli stałe, to preferuje 9–17 zamiast 7–15. W razie potrzeby dostosuje się do wczesnych godzin lub pracy popołudniowo-wieczornej (np. pod klientów z USA).

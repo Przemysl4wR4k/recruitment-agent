@@ -39,5 +39,11 @@
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
     "typescript": "^5"
+  },
+  "overrides": {
+    "effect": "3.22.6"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

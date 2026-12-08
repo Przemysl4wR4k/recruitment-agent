@@ -40,15 +40,19 @@ let turn = 0;
 const nextToken = () => tokens[turn++ % tokens.length];
 
 async function ask(c) {
-  for (let attempt = 0; attempt < 4; attempt++) {
+  let limitedInARow = 0;
+  for (let attempt = 0; attempt < tokens.length * 4; attempt++) {
     const res = await fetch(`${baseUrl}/api/v1/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${nextToken()}` },
       body: JSON.stringify({ message: c.q, history: c.history ?? [] }),
     });
     if (res.status === 429) {
+      // Try the next token first; wait only when every token is currently limited.
+      if (++limitedInARow < tokens.length) continue;
+      limitedInARow = 0;
       const wait = Math.min(Number(res.headers.get("retry-after") ?? 60), 120) * 1000;
-      console.log(`  rate limited, waiting ${wait / 1000}s`);
+      console.log(`  all tokens rate limited, waiting ${wait / 1000}s`);
       await sleep(wait);
       continue;
     }

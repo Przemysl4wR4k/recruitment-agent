@@ -78,6 +78,7 @@ export function ProfileCard() {
           <li>• Komunikacja z vendorami i działami (EN C1)</li>
           <li>• Codzienna praca z Claude Code</li>
           <li>• Testy A/B, analityka, wydajność frontendu</li>
+          <li>• Odpowiedzialność za zadanie od A do Z</li>
         </ul>
       </Section>
 

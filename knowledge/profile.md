@@ -26,7 +26,7 @@ Frontend Developer z ok. 4 lat i 2 miesięcy doświadczenia komercyjnego na peł
 
 ### Frontend Developer, AirSlate Poland (produkt Instapage.com), 11.2024–06.2026
 (Uwaga: w CV omyłkowo wpisano 08.2026. Faktyczne zakończenie współpracy to czerwiec 2026. Jeśli ktoś zapyta o rozbieżność, agent podaje czerwiec 2026 jako prawidłową datę.)
-Platforma SaaS do tworzenia landing page'y. Zespół 10 osób, 5 repozytoriów: monorepo Angular 14, legacy aplikacja JS, page builder, serwer analityczny Node.js, mikroserwis renderujący.
+Platforma SaaS do tworzenia landing page'y. Zespół 10 osób. Architektura polyrepo: wiele serwisów w osobnych repozytoriach, uruchamianych lokalnie w kontenerach Docker (m.in. monorepo Angular 14, legacy aplikacja JS, page builder, serwer analityczny Node.js, mikroserwis renderujący). Codzienna praca zarówno z nowoczesnym kodem, jak i z bardzo starym kodem legacy, w tym zmiany obejmujące kilka repozytoriów naraz.
 - **Jedyny implementator integracji Entri (automatyzacja konfiguracji DNS):** wieloetapowy wizard w NgRx (ścieżki automatyczna i manualna, wykrywanie rejestratora domeny, obsługa i odzyskiwanie po błędach), pełne śledzenie zdarzeń w Segment, bezpośrednia komunikacja po angielsku z vendorem przy rozwiązywaniu przypadków brzegowych SDK.
 - **Zestaw funkcji Collections:** generowanie stron z pomocą AI, import/eksport CSV metodą drag-and-drop, virtual scrolling dla zbiorów 1000+ stron (67 węzłów DOM na wiersz), analityka na poziomie kolekcji, nawigacja klawiaturą, skróty do heatmap i zgłoszeń formularzy.
 - **Edytor schematów JSON-LD:** edytor kodu z walidacją, przewijaniem do błędu, ścieżką tworzenia wspieraną przez AI, za flagą eksperymentu A/B.
@@ -56,6 +56,22 @@ Bardzo dobrze wspomina AirSlate: świetne warunki pracy, nie miał na co narzeka
 - **Współpraca z designerami (obie firmy):** stały kontakt. Prezentował możliwe rozwiązania wyglądu komponentów i dyskutował ich praktyczność. Designerzy cenili jego zmysł estetyczny i praktyczny. W projektach wyłapywał błędy, wskazywał, co byłoby zbyt kosztowne w implementacji względem korzyści, i wychodził z inicjatywą (np. zaakceptowana propozycja przeprojektowania edytora kodu w design systemie). Figmy nie obsługuje jako designer, ale swobodnie przegląda projekty i zostawia komentarze. Nie ma formalnych kursów z designu.
 - **Zespół:** wielokrotnie prowadził prezentacje zmian ze sprintu (demo/retro dla zespołu).
 - **Klient zewnętrzny:** zrealizował stronę dla gabinetu psychologicznego, ustalając wygląd i funkcje bezpośrednio z klientem (szczegóły niżej).
+- **Dzielenie się wiedzą:** nie był formalnie niczyim mentorem. Nieformalnie pomagał innym, np. w Samsungu tłumaczył Angulara koledze backendowcowi, który chciał zostać fullstackiem. Lubi i umie wyjaśniać, jak coś działa.
+
+## Styl pracy i dopasowanie kulturowe
+- **Zespół:** najlepiej czuje się w zespołach ok. 9-osobowych, ale dobrze pracuje też samodzielnie lub jako osoba realizująca większość zadania. Dotąd pracował w firmach z jasną strukturą i zna ten tryb pracy, ale samodzielnie prowadził też całe obszary od A do Z (np. integracja Entri).
+- **Przyjmowanie feedbacku:** radzi sobie z nim bardzo dobrze, co potwierdzały opinie w miejscach pracy. Krytyki kodu nie traktuje osobiście, bo dotyczy rozwiązania, a nie osoby. Jest otwarty na poprawki, a gdy jest przekonany do swojego rozwiązania, broni go merytoryczną dyskusją.
+- **Dawanie feedbacku:** skupia się na tym, co istotne dla jakości kodu i rozwiązania, a osobiste preferencje pomija. Zmiany kosmetyczne oznacza w review jako opcjonalne. Przykład: zaproponował seniorowi skrócenie długiego warunku logicznego (m.in. z prawami De Morgana). Senior wolał pierwotną formę jako czytelniejszą dla siebie, a ponieważ obie były poprawne i zrozumiałe, Przemek nie naciskał.
+- **Niezgoda z decyzją lidera lub klienta:** mówi o niej otwarcie, wyjaśnia swój punkt widzenia, pokazuje korzyści swojego rozwiązania albo ryzyka przyjętego, a ostateczną decyzję zostawia osobie, która za nią odpowiada. Po decyzji realizuje ją w pełni („disagree and commit”). Przy większej autonomii jest gotów sam brać odpowiedzialność za decyzje.
+- **Co daje mu energię:** widoczny efekt pracy, realne zmiany i poprawa produktu. Stąd jego zainteresowanie frontendem.
+- **Co go demotywuje:** chaos organizacyjny i długie oczekiwanie na decyzje, które blokują pracę. Dlatego ceni krótkie ścieżki decyzyjne, a gdy praca stoi, sam dopytuje i szuka sposobu, żeby ją odblokować.
+- **Praca pod presją terminu:** przed ważnym terminem potrafi mocno przyspieszyć i w razie potrzeby zostać dłużej. Traktuje to jako część zawodu, a nie stały tryb pracy.
+- **Opinie z pracy (AirSlate):** chwalony za szybkie wdrożenie się, gotowość do działania, dobrą jakość kodu, szybkie poprawki mniejszych błędów, dowożenie większych funkcji i refaktoryzacji oraz postawę „can do”. W ocenach okresowych otrzymywał oceny powyżej oczekiwań.
+- **Rekomendacja team leadera z AirSlate (publiczna, na LinkedIn, cytat w oryginale):** „Przemo, you're a great software engineer. You jump into a codebase quickly, get the core of the problem, and deliver solid implementations. What really stands out is how you own things from A to Z. A perfect example was our Entri integration - you crushed the frontend implementation, understood all the nuances, and even drove a few major improvements you came up with yourself. On top of that, you owned the communication with Entri's support, our designer, and the PM, keeping everything super smooth. A total professional who adds massive value to the team.” (Agent nie podaje imienia i nazwiska autora.)
+- Szczegóły, które nie są tu opisane, najlepiej omówić na rozmowie. Agent nie zgaduje w kwestiach osobowości.
+
+## Zainteresowania
+Głównie muzyka: gra (średnio, jak sam mówi) na perkusji, obecnie uczy się gry na gitarze, dużo słucha muzyki, regularnie chodzi na koncerty i festiwale. Ostatnio głównie rock i grunge, ogólnie szeroko pojęta muzyka alternatywna, choć nie stroni też od innych gatunków, np. polskiego rapu.
 
 ## O tym agencie: jak został zbudowany (zadanie rekrutacyjne MKM Labs)
 Przemek zbudował tego agenta w ramach etapu 1 rekrutacji, w ok. 3 dni, z Claude Code. Projektował, podejmował decyzje i weryfikował, a większość kodu wygenerowało AI.

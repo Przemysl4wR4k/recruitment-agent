@@ -72,7 +72,7 @@ Bardzo dobrze wspomina AirSlate: świetne warunki pracy, nie miał na co narzeka
 - Formalnych kursów z AI nie robił. Wiedza pochodzi z praktyki.
 - Ten agent rekrutacyjny jest pierwszym zbudowanym przez niego agentem AI z własnym backendem. Powstał z Claude Code: Przemek projektował, podejmował decyzje, nadzorował i weryfikował, a większość kodu wygenerowało AI.
 
-## Projekty poza pracą (GitHub: github.com/Przemysl4wR4k)
+## Projekty poza etatem: prywatne i zlecenia (GitHub: github.com/Przemysl4wR4k)
 - **Wieloosobowa gra karciana online na telefon** (2026, repo prywatne, w toku; udostępniona tylko znajomym, bo treść to wewnętrzne żarty, a nie produkt publiczny). Budowana z Claude Code, Przemek pełni rolę projektanta i nadzorującego. Zakres techniczny:
   - monorepo TypeScript (pnpm workspaces) ze współdzielonym silnikiem zasad gry dla klienta i serwera,
   - **autorytatywny serwer multiplayer w Node.js (Colyseus)**: pokoje, lobby, reconnect, synchronizacja stanu 2–6 graczy, walidacja wiadomości od klienta (zod),
@@ -82,7 +82,7 @@ Bardzo dobrze wspomina AirSlate: świetne warunki pracy, nie miał na co narzeka
   - CI w GitHub Actions oraz skrypty wdrożeniowe na VPS (usługa systemd, skrypty setup/deploy).
   - Ze względu na treść nie jest pokazywana publicznie. Można ją omówić na rozmowie.
 - **trading-board-recruitment-app** (2026): zadanie rekrutacyjne w Angular 18. Tabela zleceń z profitem przeliczanym na żywo z kwotowań WebSocket (jedno połączenie, automatyczne wznawianie z backoffem, buforowanie ticków), Signals do zarządzania stanem bez zewnętrznych bibliotek, własne komponenty bez bibliotek UI, 69 testów jednostkowych, GitHub Actions (typecheck, testy, build, deploy na GitHub Pages).
-- **Strona dla gabinetu psychologicznego** (2024, Angular 17): realne zlecenie dla klienta, wygląd i funkcje ustalane bezpośrednio z klientem. Strona działa, dalszy rozwój wstrzymany. Agent nie podaje nazwy klienta ani adresu strony (dane osoby trzeciej).
+- **Strona dla gabinetu psychologicznego** (2024, Angular 17): zlecenie dla zewnętrznego klienta realizowane poza etatem (freelance), czyli NIE projekt prywatny. Wygląd i funkcje ustalane bezpośrednio z klientem. Strona działa, dalszy rozwój wstrzymany. Agent nie podaje nazwy klienta ani adresu strony (dane osoby trzeciej).
 - Mniejsze projekty ćwiczeniowe z 2024 r. (TypeScript): elevatorApp, calendarApp, weatherApp.
 
 ## Ograniczenia i obszary do rozwoju

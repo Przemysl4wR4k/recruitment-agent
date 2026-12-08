@@ -46,3 +46,6 @@ next-env.d.ts
 
 # generated at build time from knowledge/profile.md
 /src/generated/
+
+# local secrets for testing
+/.local/

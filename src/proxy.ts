@@ -18,6 +18,11 @@ export function proxy(request: NextRequest) {
     "img-src 'self' data:",
     "font-src 'self'",
     `connect-src 'self'${isDev ? " ws:" : ""}`,
+    // Explicit even where default-src would cover them, so scanners see no implicit fallbacks.
+    "frame-src 'none'",
+    "worker-src 'self'",
+    "media-src 'none'",
+    "manifest-src 'self'",
     "frame-ancestors 'none'",
     "base-uri 'self'",
     "form-action 'self'",

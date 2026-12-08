@@ -37,7 +37,7 @@ Platforma SaaS do tworzenia landing page'y. Zespół 10 osób, 5 repozytoriów: 
 
 ### Frontend Developer, Samsung Electronics Polska, 04.2022–10.2024
 Wewnętrzne narzędzia QA w Angular/TypeScript używane przez 4+ zespoły sprzętowe. Środowisko Scrum, zespół 12 osób.
-- Nauczył się Angulara w praktyce, na produkcji. Przeprowadził aktualizacje Angulara z v12 do v16 (4 wersje główne) w całym repozytorium.
+- Przyszedł do Samsunga bez komercyjnego doświadczenia w Angularze i nauczył się go w pracy, przy rozwijaniu komercyjnego projektu (pod okiem zespołu i code review). Przeprowadził aktualizacje Angulara z v12 do v16 (4 wersje główne) w całym repozytorium.
 - Zaproponował i wprowadził NgRx w miejsce kruchego łańcucha subskrypcji RxJS w kluczowym module: sam się nauczył, zrobił benchmark, poprowadził wdrożenie, a zespół z powodzeniem dokończył migrację.
 - Dostarczał moduły funkcjonalne, utrzymywał pokrycie testami jednostkowymi, robił code review.
 

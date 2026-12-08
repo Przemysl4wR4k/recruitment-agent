@@ -21,7 +21,7 @@ function Pill({ children, tone = "default" }: { children: ReactNode; tone?: "def
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="space-y-2">
-      <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-500">{title}</h3>
+      <h3 className="text-[11px] font-medium uppercase tracking-[0.14em] text-neutral-400">{title}</h3>
       {children}
     </section>
   );
@@ -34,7 +34,7 @@ function Row({ title, sub, when }: { title: string; sub: string; when: string })
         <p className="text-sm font-medium text-neutral-100">{title}</p>
         <p className="text-xs text-neutral-400">{sub}</p>
       </div>
-      <span className="shrink-0 pt-0.5 font-mono text-[11px] text-neutral-500">{when}</span>
+      <span className="shrink-0 pt-0.5 font-mono text-[11px] text-neutral-400">{when}</span>
     </li>
   );
 }

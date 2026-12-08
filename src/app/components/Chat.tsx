@@ -34,7 +34,8 @@ export function Chat() {
   }, []);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bottomRef.current?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "end" });
   }, [messages]);
 
   async function logout() {
@@ -142,7 +143,7 @@ export function Chat() {
                 </span>
                 <div>
                   <h1 className="text-sm font-semibold text-white">Rozmowa z agentem</h1>
-                  <p className="text-xs text-neutral-500">Odpowiada tylko na podstawie CV i opisu projektów</p>
+                  <p className="text-xs text-neutral-400">Odpowiada tylko na podstawie CV i opisu projektów</p>
                 </div>
               </div>
               <div className="flex items-center gap-3">
@@ -155,7 +156,7 @@ export function Chat() {
               </div>
             </header>
 
-            <main className="flex-1 space-y-4 overflow-y-auto px-5 py-6" aria-live="polite">
+            <main className="flex-1 space-y-4 overflow-y-auto px-5 py-6" role="log" aria-live="polite" aria-label="Rozmowa">
               {messages.length === 0 && (
                 <div className="space-y-5">
                   <p className="max-w-xl text-neutral-300">
@@ -185,7 +186,7 @@ export function Chat() {
                     }
                   >
                     {m.role === "assistant" ? (
-                      m.content ? <Markdown text={m.content} /> : <span className="animate-pulse text-neutral-500">Piszę…</span>
+                      m.content ? <Markdown text={m.content} /> : <span className="animate-pulse text-neutral-400">Piszę…</span>
                     ) : (
                       m.content
                     )}
@@ -202,7 +203,7 @@ export function Chat() {
               }}
               className="border-t border-white/10 px-5 py-4"
             >
-              {error && <p className="mb-2 text-sm text-red-400">{error}</p>}
+              {error && <p role="alert" className="mb-2 text-sm text-red-400">{error}</p>}
               <div className="flex items-end gap-2 rounded-2xl border border-white/10 bg-black/30 p-2 focus-within:border-blue-500/60">
                 <textarea
                   value={input}
@@ -210,17 +211,17 @@ export function Chat() {
                   onKeyDown={onKeyDown}
                   rows={2}
                   placeholder="Zadaj pytanie o kandydata… (Enter wysyła, Shift+Enter nowa linia)"
-                  className="flex-1 resize-none bg-transparent px-2 py-1.5 text-neutral-100 outline-none placeholder:text-neutral-500"
+                  className="flex-1 resize-none bg-transparent px-2 py-1.5 text-neutral-100 outline-none placeholder:text-neutral-400"
                   aria-label="Wiadomość"
                 />
                 <button
                   disabled={busy || !input.trim()}
                   className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-500 disabled:opacity-40"
                 >
-                  {busy ? "…" : "Wyślij"}
+                  {busy ? <span aria-label="Wysyłanie">…</span> : "Wyślij"}
                 </button>
               </div>
-              <p className="mt-2 flex justify-between text-[11px] text-neutral-500">
+              <p className="mt-2 flex justify-between text-[11px] text-neutral-400">
                 <span>Agent AI może się mylić. W razie wątpliwości: przemyslawrak8@gmail.com</span>
                 <span className="font-mono">
                   {input.length}/{MAX_CHARS}

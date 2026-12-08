@@ -37,6 +37,23 @@ body {
     radial-gradient(circle at 95% 100%, rgba(37, 99, 235, 0.12), transparent 40%);
 }
 
+/* Accessibility: always-visible keyboard focus, and no motion for users who opt out. */
+:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 ::selection {
   background: rgba(37, 99, 235, 0.45);
 }

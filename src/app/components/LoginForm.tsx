@@ -34,7 +34,7 @@ export function LoginForm({ title, onSuccess }: { title: string; onSuccess: () =
       className="w-full max-w-sm space-y-3 rounded-3xl border border-white/10 bg-[#0a0f18]/80 p-6 shadow-2xl shadow-black/40 backdrop-blur"
     >
       <h2 className="font-medium">{title}</h2>
-      <p className="text-sm text-neutral-500">Wpisz token dostępu otrzymany od kandydata. / Enter your access token.</p>
+      <p className="text-sm text-neutral-400">Wpisz token dostępu otrzymany od kandydata. / Enter your access token.</p>
       <input
         type="password"
         autoComplete="off"
@@ -44,7 +44,7 @@ export function LoginForm({ title, onSuccess }: { title: string; onSuccess: () =
         placeholder="pr_…"
         aria-label="Token dostępu"
       />
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p role="alert" className="text-sm text-red-400">{error}</p>}
       <button
         className="w-full rounded-xl bg-blue-600 px-3 py-2 font-medium text-white transition hover:bg-blue-500 disabled:opacity-40"
         disabled={!token.trim() || busy}

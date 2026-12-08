@@ -9,7 +9,7 @@
     "dev": "next dev",
     "prebuild": "npm run generate",
     "build": "next build",
-    "typecheck": "npm run generate && tsc --noEmit",
+    "typecheck": "npm run generate && next typegen && tsc --noEmit",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "token": "tsx scripts/create-token.mts",

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { LoginForm } from "./LoginForm";
 import { Markdown } from "./Markdown";
+import { ProfileCard } from "./ProfileCard";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
@@ -94,106 +95,140 @@ export function Chat() {
     }
   }
 
-  return (
-    <div className="mx-auto flex h-dvh w-full max-w-3xl flex-col px-4">
-      <header className="flex items-center justify-between gap-4 border-b border-black/10 py-4 dark:border-white/10">
-        <div>
-          <h1 className="text-lg font-semibold">Przemysław Rak · agent rekrutacyjny</h1>
-          <p className="text-sm text-neutral-500">
-            Kandydat na Forward Deployed Engineer · odpowiada na podstawie CV i opisu projektów
-          </p>
-        </div>
-        {auth === "in" && (
-          <button onClick={logout} className="shrink-0 text-sm text-neutral-500 underline-offset-4 hover:underline">
-            Wyloguj
-          </button>
-        )}
-      </header>
+  const card = "rounded-3xl border border-white/10 bg-[#0a0f18]/80 shadow-2xl shadow-black/40 backdrop-blur";
 
-      {auth === "loading" && <div className="flex-1" />}
+  return (
+    <div className="relative min-h-dvh overflow-hidden bg-grid">
+      <div className="glow pointer-events-none absolute inset-0" aria-hidden />
+
+      {auth === "loading" && <div className="min-h-dvh" />}
 
       {auth === "out" && (
-        <main className="flex flex-1 items-center justify-center">
+        <main className="relative flex min-h-dvh flex-col items-center justify-center gap-6 px-4">
+          <div className="text-center">
+            <span className="rounded-full border border-blue-500/30 bg-blue-600/15 px-3 py-1 text-xs text-blue-200">
+              Agent rekrutacyjny
+            </span>
+            <h1 className="mt-4 text-3xl font-semibold tracking-tight text-white">Porozmawiaj z agentem kandydata</h1>
+            <p className="mt-2 text-sm text-neutral-400">Dostęp tylko dla rekruterów, z tokenem od kandydata.</p>
+          </div>
           <LoginForm title="Dostęp dla rekruterów" onSuccess={() => setAuth("in")} />
         </main>
       )}
 
       {auth === "in" && (
-        <>
-          <main className="flex-1 space-y-4 overflow-y-auto py-6" aria-live="polite">
-            {messages.length === 0 && (
-              <div className="space-y-4">
-                <p className="text-neutral-600 dark:text-neutral-300">
-                  Cześć! Jestem agentem AI Przemka. Zapytaj o jego doświadczenie, projekty, umiejętności, ograniczenia
-                  albo dostępność. Odpowiadam tylko na podstawie jego CV i opisu projektów, a jeśli czegoś nie wiem, mówię
-                  to wprost.
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {SUGGESTIONS.map((s) => (
-                    <button
-                      key={s}
-                      onClick={() => void send(s)}
-                      className="rounded-full border border-black/15 px-3 py-1.5 text-sm hover:bg-black/5 dark:border-white/15 dark:hover:bg-white/10"
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
+        <div className="relative mx-auto grid max-w-6xl gap-5 px-4 py-5 lg:h-dvh lg:grid-cols-[340px_1fr]">
+          {/* Summary: sidebar on desktop, collapsible on mobile */}
+          <aside className={`${card} p-6 lg:overflow-y-auto`}>
+            <details className="lg:hidden">
+              <summary className="cursor-pointer list-none text-sm text-neutral-300">
+                <span className="font-semibold text-white">Przemysław Rak</span> · pokaż podsumowanie ▾
+              </summary>
+              <div className="mt-5">
+                <ProfileCard />
               </div>
-            )}
-            {messages.map((m, i) => (
-              <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
-                <div
-                  className={
-                    m.role === "user"
-                      ? "max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-sm bg-blue-600 px-4 py-2.5 text-white"
-                      : "max-w-[85%] rounded-2xl rounded-bl-sm bg-black/5 px-4 py-2.5 dark:bg-white/10"
-                  }
-                >
-                  {m.role === "assistant" ? (
-                    m.content ? <Markdown text={m.content} /> : <span className="animate-pulse text-neutral-500">Piszę…</span>
-                  ) : (
-                    m.content
-                  )}
-                </div>
-              </div>
-            ))}
-            <div ref={bottomRef} />
-          </main>
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void send(input);
-            }}
-            className="border-t border-black/10 py-3 dark:border-white/10"
-          >
-            {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
-            <div className="flex items-end gap-2">
-              <textarea
-                value={input}
-                onChange={(e) => setInput(e.target.value.slice(0, MAX_CHARS))}
-                onKeyDown={onKeyDown}
-                rows={2}
-                placeholder="Zadaj pytanie o kandydata… (Enter wysyła, Shift+Enter nowa linia)"
-                className="flex-1 resize-none rounded-xl border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-blue-600 dark:border-white/15"
-                aria-label="Wiadomość"
-              />
-              <button
-                disabled={busy || !input.trim()}
-                className="rounded-xl bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
-              >
-                {busy ? "…" : "Wyślij"}
-              </button>
+            </details>
+            <div className="hidden lg:block">
+              <ProfileCard />
             </div>
-            <p className="mt-2 flex justify-between text-xs text-neutral-500">
-              <span>Agent AI może się mylić. W razie wątpliwości: przemyslawrak8@gmail.com</span>
-              <span>
-                {input.length}/{MAX_CHARS}
-              </span>
-            </p>
-          </form>
-        </>
+          </aside>
+
+          <section className={`${card} flex min-h-[80dvh] flex-col overflow-hidden lg:min-h-0`}>
+            <header className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4">
+              <div className="flex items-center gap-3">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-60" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-blue-500" />
+                </span>
+                <div>
+                  <h1 className="text-sm font-semibold text-white">Rozmowa z agentem</h1>
+                  <p className="text-xs text-neutral-500">Odpowiada tylko na podstawie CV i opisu projektów</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="hidden rounded-full border border-white/10 px-2.5 py-1 font-mono text-[11px] text-neutral-400 sm:inline">
+                  Claude Opus 5.5
+                </span>
+                <button onClick={logout} className="text-xs text-neutral-400 underline-offset-4 hover:text-white hover:underline">
+                  Wyloguj
+                </button>
+              </div>
+            </header>
+
+            <main className="flex-1 space-y-4 overflow-y-auto px-5 py-6" aria-live="polite">
+              {messages.length === 0 && (
+                <div className="space-y-5">
+                  <p className="max-w-xl text-neutral-300">
+                    Cześć! Jestem agentem AI Przemka. Zapytaj o jego doświadczenie, projekty, umiejętności, ograniczenia
+                    albo dostępność. Jeśli czegoś nie wiem, mówię to wprost.
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {SUGGESTIONS.map((s) => (
+                      <button
+                        key={s}
+                        onClick={() => void send(s)}
+                        className="rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-sm text-neutral-200 transition hover:border-blue-500/50 hover:bg-blue-600/10"
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {messages.map((m, i) => (
+                <div key={i} className={m.role === "user" ? "flex justify-end" : "flex justify-start"}>
+                  <div
+                    className={
+                      m.role === "user"
+                        ? "max-w-[85%] whitespace-pre-wrap rounded-2xl rounded-br-md bg-blue-600 px-4 py-2.5 text-white shadow-lg shadow-blue-900/30"
+                        : "max-w-[85%] rounded-2xl rounded-bl-md border border-white/10 bg-white/[0.04] px-4 py-3 text-neutral-200"
+                    }
+                  >
+                    {m.role === "assistant" ? (
+                      m.content ? <Markdown text={m.content} /> : <span className="animate-pulse text-neutral-500">Piszę…</span>
+                    ) : (
+                      m.content
+                    )}
+                  </div>
+                </div>
+              ))}
+              <div ref={bottomRef} />
+            </main>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void send(input);
+              }}
+              className="border-t border-white/10 px-5 py-4"
+            >
+              {error && <p className="mb-2 text-sm text-red-400">{error}</p>}
+              <div className="flex items-end gap-2 rounded-2xl border border-white/10 bg-black/30 p-2 focus-within:border-blue-500/60">
+                <textarea
+                  value={input}
+                  onChange={(e) => setInput(e.target.value.slice(0, MAX_CHARS))}
+                  onKeyDown={onKeyDown}
+                  rows={2}
+                  placeholder="Zadaj pytanie o kandydata… (Enter wysyła, Shift+Enter nowa linia)"
+                  className="flex-1 resize-none bg-transparent px-2 py-1.5 text-neutral-100 outline-none placeholder:text-neutral-500"
+                  aria-label="Wiadomość"
+                />
+                <button
+                  disabled={busy || !input.trim()}
+                  className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-500 disabled:opacity-40"
+                >
+                  {busy ? "…" : "Wyślij"}
+                </button>
+              </div>
+              <p className="mt-2 flex justify-between text-[11px] text-neutral-500">
+                <span>Agent AI może się mylić. W razie wątpliwości: przemyslawrak8@gmail.com</span>
+                <span className="font-mono">
+                  {input.length}/{MAX_CHARS}
+                </span>
+              </p>
+            </form>
+          </section>
+        </div>
       )}
     </div>
   );

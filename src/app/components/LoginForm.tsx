@@ -29,7 +29,10 @@ export function LoginForm({ title, onSuccess }: { title: string; onSuccess: () =
   }
 
   return (
-    <form onSubmit={submit} className="w-full max-w-sm space-y-3 rounded-2xl border border-black/10 p-6 dark:border-white/10">
+    <form
+      onSubmit={submit}
+      className="w-full max-w-sm space-y-3 rounded-3xl border border-white/10 bg-[#0a0f18]/80 p-6 shadow-2xl shadow-black/40 backdrop-blur"
+    >
       <h2 className="font-medium">{title}</h2>
       <p className="text-sm text-neutral-500">Wpisz token dostępu otrzymany od kandydata. / Enter your access token.</p>
       <input
@@ -37,13 +40,13 @@ export function LoginForm({ title, onSuccess }: { title: string; onSuccess: () =
         autoComplete="off"
         value={token}
         onChange={(e) => setToken(e.target.value)}
-        className="w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-blue-600 dark:border-white/15"
+        className="w-full rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-neutral-100 outline-none focus:border-blue-500"
         placeholder="pr_…"
         aria-label="Token dostępu"
       />
       {error && <p className="text-sm text-red-600">{error}</p>}
       <button
-        className="w-full rounded-lg bg-blue-600 px-3 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+        className="w-full rounded-xl bg-blue-600 px-3 py-2 font-medium text-white transition hover:bg-blue-500 disabled:opacity-40"
         disabled={!token.trim() || busy}
       >
         {busy ? "…" : "Wejdź"}

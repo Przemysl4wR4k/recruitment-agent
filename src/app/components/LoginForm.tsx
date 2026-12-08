@@ -1,0 +1,53 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+
+/** Exchanges an access token for a session cookie. Shared by the chat and the admin panel. */
+export function LoginForm({ title, onSuccess }: { title: string; onSuccess: () => void }) {
+  const [token, setToken] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token: token.trim() }),
+    });
+    setBusy(false);
+    if (res.ok) {
+      setToken("");
+      onSuccess();
+    } else if (res.status === 429) {
+      setError("Zbyt wiele nieudanych prób. Spróbuj za 15 minut. / Too many attempts.");
+    } else {
+      setError("Nieprawidłowy, wygasły lub unieważniony token. / Invalid, expired or revoked token.");
+    }
+  }
+
+  return (
+    <form onSubmit={submit} className="w-full max-w-sm space-y-3 rounded-2xl border border-black/10 p-6 dark:border-white/10">
+      <h2 className="font-medium">{title}</h2>
+      <p className="text-sm text-neutral-500">Wpisz token dostępu otrzymany od kandydata. / Enter your access token.</p>
+      <input
+        type="password"
+        autoComplete="off"
+        value={token}
+        onChange={(e) => setToken(e.target.value)}
+        className="w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-blue-600 dark:border-white/15"
+        placeholder="pr_…"
+        aria-label="Token dostępu"
+      />
+      {error && <p className="text-sm text-red-600">{error}</p>}
+      <button
+        className="w-full rounded-lg bg-blue-600 px-3 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+        disabled={!token.trim() || busy}
+      >
+        {busy ? "…" : "Wejdź"}
+      </button>
+    </form>
+  );
+}

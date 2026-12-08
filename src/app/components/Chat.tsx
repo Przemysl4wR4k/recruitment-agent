@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { LoginForm } from "./LoginForm";
 import { Markdown } from "./Markdown";
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -18,8 +19,6 @@ const SUGGESTIONS = [
 
 export function Chat() {
   const [auth, setAuth] = useState<"loading" | "in" | "out">("loading");
-  const [token, setToken] = useState("");
-  const [loginError, setLoginError] = useState<string | null>(null);
   const [messages, setMessages] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
@@ -36,22 +35,6 @@ export function Chat() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages]);
-
-  async function login(e: FormEvent) {
-    e.preventDefault();
-    setLoginError(null);
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: token.trim() }),
-    });
-    if (res.ok) {
-      setToken("");
-      setAuth("in");
-    } else {
-      setLoginError("Nieprawidłowy token dostępu. / Invalid access token.");
-    }
-  }
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -131,23 +114,7 @@ export function Chat() {
 
       {auth === "out" && (
         <main className="flex flex-1 items-center justify-center">
-          <form onSubmit={login} className="w-full max-w-sm space-y-3 rounded-2xl border border-black/10 p-6 dark:border-white/10">
-            <h2 className="font-medium">Dostęp dla rekruterów</h2>
-            <p className="text-sm text-neutral-500">Wpisz token dostępu otrzymany od kandydata. / Enter your access token.</p>
-            <input
-              type="password"
-              autoComplete="off"
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              className="w-full rounded-lg border border-black/15 bg-transparent px-3 py-2 outline-none focus:border-blue-600 dark:border-white/15"
-              placeholder="pr_…"
-              aria-label="Token dostępu"
-            />
-            {loginError && <p className="text-sm text-red-600">{loginError}</p>}
-            <button className="w-full rounded-lg bg-blue-600 px-3 py-2 font-medium text-white hover:bg-blue-700 disabled:opacity-50" disabled={!token.trim()}>
-              Wejdź
-            </button>
-          </form>
+          <LoginForm title="Dostęp dla rekruterów" onSuccess={() => setAuth("in")} />
         </main>
       )}
 

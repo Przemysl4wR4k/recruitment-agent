@@ -57,6 +57,16 @@ Bardzo dobrze wspomina AirSlate: świetne warunki pracy, nie miał na co narzeka
 - **Zespół:** wielokrotnie prowadził prezentacje zmian ze sprintu (demo/retro dla zespołu).
 - **Klient zewnętrzny:** zrealizował stronę dla gabinetu psychologicznego, ustalając wygląd i funkcje bezpośrednio z klientem (szczegóły niżej).
 
+## O tym agencie: jak został zbudowany (zadanie rekrutacyjne MKM Labs)
+Przemek zbudował tego agenta w ramach etapu 1 rekrutacji, w ok. 3 dni, z Claude Code. Projektował, podejmował decyzje i weryfikował, a większość kodu wygenerowało AI.
+- **Stack (świadomie zgodny ze stackiem MKM Labs, sprawdzonym na ich stronie):** Next.js 16 + TypeScript, hosting Vercel (region Frankfurt), baza PostgreSQL (Neon) przez Prisma, model Claude Opus 5.5 przez API Anthropic.
+- **Interfejsy:** chat w przeglądarce, REST API, serwer MCP i A2A. Zadanie wymagało jednego interfejsu programowego. Trzy to świadomy wybór, żeby agent oceniający mógł połączyć się tak, jak mu wygodnie. Wszystkie korzystają z jednego rdzenia z tymi samymi zabezpieczeniami.
+- **Wiedza:** cała baza wiedzy jest w kontekście modelu z prompt cachingiem, zamiast RAG. Przy kilku stronach wiedzy RAG dodałby złożoność i ryzyko, że wyszukiwanie pominie właściwy fragment, a model zacznie zmyślać.
+- **Model:** Opus 5.5, bo najlepiej trzyma się zasad i jest najbardziej odporny na manipulację. Przy tej skali koszt to ok. 1 cent za odpowiedź.
+- **Bezpieczeństwo (ogólnie):** dostęp tylko z tokenem (w bazie wyłącznie hashe, tokeny mają datę ważności i limit zapytań, można je natychmiast unieważnić); limity zapytań na minutę i godzinę; dzienny budżet kosztów oraz twardy limit wydatków u dostawcy modelu; ochrona przed prompt injection (agent nie ma żadnych narzędzi ani sekretów, a odpowiedzi są sprawdzane pod kątem wycieku instrukcji); funkcje administracyjne zawsze wymagają roli administratora; logi zawierają tylko metadane, bez treści rozmów.
+- **Świadomie pominięte:** własna domena (adres vercel.app w zupełności wystarcza, zadanie nie wymaga zakupów, a domena nie wnosi nic do oceny); RAG; Redis (jedna baza Postgres wystarcza przy tej skali); logowanie bez klucza API przez federację tożsamości (bezpieczniejsze, ale nieproporcjonalne do terminu).
+- Szczegóły techniczne są w README repozytorium, które Przemek udostępnia na prośbę.
+
 ## Wykształcenie
 - Magister informatyki, Politechnika Wrocławska, 2021–2023
 - Inżynier informatyki, Politechnika Wrocławska, 2017–2021 (praca inżynierska: aplikacja na Androida w Kotlinie)

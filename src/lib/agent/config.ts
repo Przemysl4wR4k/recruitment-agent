@@ -1,6 +1,7 @@
 // Central agent configuration. Every limit lives here so it is easy to audit.
+import { ENV } from "../settings";
 
-export const MODEL = process.env.ANTHROPIC_MODEL ?? "claude-opus-5-5";
+export const MODEL = ENV.ANTHROPIC_MODEL;
 
 /** USD per 1M tokens. Source: Anthropic pricing (first-party API). */
 const PRICING: Record<string, { input: number; output: number; cacheWrite: number; cacheRead: number }> = {

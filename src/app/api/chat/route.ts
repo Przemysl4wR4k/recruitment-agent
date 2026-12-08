@@ -1,3 +1,4 @@
+import { isAgentDisabled } from "@/lib/env";
 import { LIMITS } from "@/lib/agent/config";
 import { chatRequestSchema } from "@/lib/agent/guard";
 import { prepareStream } from "@/lib/agent/service";
@@ -11,7 +12,7 @@ export const maxDuration = 60;
  * Same core, guards and limits as the REST API.
  */
 export async function POST(request: Request) {
-  if (process.env.AGENT_DISABLED === "true") {
+  if (isAgentDisabled()) {
     return jsonError(503, "agent_disabled", "The agent is temporarily disabled.");
   }
   if (!isSameOrigin(request)) return jsonError(403, "forbidden_origin", "Cross-origin request rejected.");

@@ -1,3 +1,4 @@
+import { isAgentDisabled } from "@/lib/env";
 import { LIMITS } from "@/lib/agent/config";
 import { chatRequestSchema } from "@/lib/agent/guard";
 import { askAgent } from "@/lib/agent/service";
@@ -14,7 +15,7 @@ export const maxDuration = 60;
  */
 export async function POST(request: Request) {
   // 1. Kill switch: disable the agent instantly via an env var.
-  if (process.env.AGENT_DISABLED === "true") {
+  if (isAgentDisabled()) {
     return jsonError(503, "agent_disabled", "The agent is temporarily disabled.");
   }
 

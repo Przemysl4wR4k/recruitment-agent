@@ -1,16 +1,22 @@
 import { connection } from "next/server";
 import { KNOWLEDGE_VERSION } from "@/generated/knowledge";
+import { envProblem, isAgentDisabled } from "@/lib/env";
 
-/** Public liveness probe. Exposes no secrets, only whether the agent is enabled. */
+/**
+ * Public liveness probe. Exposes no secrets: whether the agent is enabled and,
+ * if the configuration is invalid, which variable is wrong (never its value).
+ */
 export async function GET() {
   // Evaluate per request (not prerendered at build), so the kill switch state is live.
   await connection();
+  const problem = envProblem();
   return Response.json(
     {
-      status: "ok",
-      agent: process.env.AGENT_DISABLED === "true" ? "disabled" : "enabled",
+      status: problem ? "misconfigured" : "ok",
+      agent: problem || isAgentDisabled() ? "disabled" : "enabled",
       knowledge_version: KNOWLEDGE_VERSION,
+      ...(problem ? { problem } : {}),
     },
-    { headers: { "Cache-Control": "no-store" } },
+    { status: problem ? 503 : 200, headers: { "Cache-Control": "no-store" } },
   );
 }

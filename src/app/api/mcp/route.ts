@@ -1,3 +1,4 @@
+import { isAgentDisabled } from "@/lib/env";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
@@ -51,7 +52,7 @@ function buildServer(token: AuthedToken) {
 }
 
 export async function POST(request: Request) {
-  if (process.env.AGENT_DISABLED === "true") {
+  if (isAgentDisabled()) {
     return jsonError(503, "agent_disabled", "The agent is temporarily disabled.");
   }
   const token = await authenticateBearer(request.headers.get("authorization"));

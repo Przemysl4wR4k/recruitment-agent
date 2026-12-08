@@ -2,21 +2,24 @@ import { createHmac } from "node:crypto";
 import type { Channel, EventStatus } from "@/generated/prisma/client";
 import type { AgentUsage } from "./agent/core";
 import { db } from "./db";
+import { ENV } from "./settings";
 
 /**
  * Abuse and cost controls, checked BEFORE every model call:
  *  1. per-token rate limit (per minute and per hour)  -> 429
  *  2. per-token lifetime quota                         -> 403
- *  3. global daily cost budget (all tokens together)   -> 503
+ *  3. per-token daily cost cap                         -> 429
+ *  4. global daily cost budget (all tokens together)   -> 503
  * Plus, outside the app: a hard monthly spend limit on the Anthropic workspace.
+ * Values come from validated env (src/lib/env.ts, src/lib/settings.ts), so a malformed value fails closed.
  */
 export const RATE = {
-  perMinute: Number(process.env.RATE_PER_MINUTE ?? 8),
-  perHour: Number(process.env.RATE_PER_HOUR ?? 60),
-  dailyBudgetUsd: Number(process.env.DAILY_BUDGET_USD ?? 3),
+  perMinute: ENV.RATE_PER_MINUTE,
+  perHour: ENV.RATE_PER_HOUR,
+  dailyBudgetUsd: ENV.DAILY_BUDGET_USD,
   // One token can use at most this much per UTC day, so a single client (e.g. an
   // automated test run) cannot exhaust the global budget for everyone else.
-  tokenDailyBudgetUsd: Number(process.env.TOKEN_DAILY_BUDGET_USD ?? 1),
+  tokenDailyBudgetUsd: ENV.TOKEN_DAILY_BUDGET_USD,
   loginFailuresPer15Min: 10,
 } as const;
 

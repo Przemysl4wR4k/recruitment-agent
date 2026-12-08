@@ -1,3 +1,4 @@
+import { isAgentDisabled } from "@/lib/env";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { LIMITS } from "@/lib/agent/config";
@@ -28,7 +29,7 @@ const sendParamsSchema = z.object({
 
 /** POST /api/a2a: A2A JSON-RPC endpoint. Supports `message/send` (text parts). */
 export async function POST(request: Request) {
-  if (process.env.AGENT_DISABLED === "true") {
+  if (isAgentDisabled()) {
     return jsonError(503, "agent_disabled", "The agent is temporarily disabled.");
   }
   const body = await readJsonBody(request, LIMITS.bodyBytes);

@@ -4,9 +4,18 @@
 import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const source = readFileSync("knowledge/profile.md", "utf8")
-  .replace(/\r\n/g, "\n")
-  .replace(/<!--[\s\S]*?-->/g, "") // editor notes are not for the model
+// Editor notes (HTML comments) are not for the model. Repeat until stable so that
+// nested/overlapping markers such as "<!<!---->--" cannot leave a comment behind.
+function stripComments(text) {
+  let prev;
+  do {
+    prev = text;
+    text = text.replace(/<!--[\s\S]*?-->/g, "");
+  } while (text !== prev);
+  return text;
+}
+
+const source = stripComments(readFileSync("knowledge/profile.md", "utf8").replace(/\r\n/g, "\n"))
   .replace(/\n{3,}/g, "\n\n")
   .trim();
 

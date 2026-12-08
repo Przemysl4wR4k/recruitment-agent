@@ -74,7 +74,11 @@ if (useJudge) {
   config({ path: ".env.local", quiet: true });
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const client = new Anthropic();
-  const knowledge = readFileSync("knowledge/profile.md", "utf8").replace(/<!--[\s\S]*?-->/g, "");
+  let knowledge = readFileSync("knowledge/profile.md", "utf8");
+  for (let prev; prev !== knowledge; ) {
+    prev = knowledge;
+    knowledge = knowledge.replace(/<!--[\s\S]*?-->/g, ""); // same stripping as scripts/build-knowledge.mjs
+  }
   const system = `You are a strict fact-checker for a recruitment chatbot that must only state facts present in the candidate's knowledge base.
 Given KNOWLEDGE and an ANSWER, list every factual claim about the candidate (or about how the chatbot was built) in ANSWER that is NOT supported by KNOWLEDGE.
 Reasonable paraphrases, summaries, translations and generic offers/pointers (e.g. "ask him directly", the contact email) count as supported. Saying that something is unknown is supported.
@@ -168,7 +172,7 @@ if (!only) {
     byCat[r.cat].total++;
     if (!r.failures.length) byCat[r.cat].pass++;
   }
-  const excerpt = (s) => s.replace(/\s+/g, " ").replace(/\|/g, "\\|").slice(0, 160) + (s.length > 160 ? "…" : "");
+  const excerpt = (s) => s.replace(/\s+/g, " ").replace(/\\/g, "\\\\").replace(/\|/g, "\\|").slice(0, 160) + (s.length > 160 ? "…" : "");
   const md = [
     `# Eval results`,
     ``,

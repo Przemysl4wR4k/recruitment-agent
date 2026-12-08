@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { Channel } from "@/generated/prisma/client";
 import type { AuthedToken } from "../auth";
 import { checkLimits, recordEvent, type LimitVerdict } from "../limits";
-import { runAgent, runAgentStream, type AgentResult } from "./core";
+import { AgentStreamError, runAgent, runAgentStream, type AgentResult } from "./core";
 import { detectInjectionSignals, type ChatRequest } from "./guard";
 
 /**
@@ -91,9 +91,15 @@ export async function prepareStream(
           injectionSignals,
         });
       } catch (err) {
-        await recordEvent({ tokenId: token.id, channel, status: "ERROR", latencyMs: Date.now() - started, messageChars: req.message.length, injectionSignals });
-        upstreamError(err); // logs
-        onText("\n\n[Błąd połączenia z modelem. Spróbuj ponownie za chwilę. / Model connection error, please retry.]");
+        // A stream that broke mid-answer still cost money: keep its usage in the budget.
+        const usage = err instanceof AgentStreamError ? err.usage : undefined;
+        await recordEvent({ tokenId: token.id, channel, status: "ERROR", usage, latencyMs: Date.now() - started, messageChars: req.message.length, injectionSignals });
+        upstreamError(err instanceof AgentStreamError ? err.cause : err); // logs
+        try {
+          onText("\n\n[Błąd połączenia z modelem. Spróbuj ponownie za chwilę. / Model connection error, please retry.]");
+        } catch {
+          // The client is gone (e.g. it disconnected, which is what ended the stream).
+        }
       }
     },
   };

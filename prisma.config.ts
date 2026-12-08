@@ -12,6 +12,7 @@ export default defineConfig({
   },
   datasource: {
     // Migrations need a direct (non-pooled) connection; fall back to the pooled URL.
-    url: process.env["DATABASE_URL_UNPOOLED"] ?? process.env["DATABASE_URL"],
+    // `||`, not `??`: a blank DATABASE_URL_UNPOOLED= from the template must count as unset.
+    url: process.env["DATABASE_URL_UNPOOLED"]?.trim() || process.env["DATABASE_URL"],
   },
 });

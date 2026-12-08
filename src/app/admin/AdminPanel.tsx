@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { LoginForm } from "../components/LoginForm";
 
 type TokenRow = {
@@ -46,14 +46,23 @@ export function AdminPanel() {
   const [newToken, setNewToken] = useState<{ label: string; token: string } | null>(null);
   const [form, setForm] = useState({ label: "", role: "REVIEWER", days: 45, max: 300 });
 
+  // Bumped on logout: a load that started before it must not bring the dashboard back.
+  const generation = useRef(0);
+
   const load = useCallback(async () => {
+    const gen = generation.current;
+    const stale = () => gen !== generation.current;
     const session = await fetch("/api/auth/session").then((r) => r.json());
+    if (stale()) return;
     if (!session.authenticated) return setState("out");
     if (session.role !== "ADMIN") return setState("forbidden");
     const [t, u] = await Promise.all([fetch("/api/admin/tokens"), fetch("/api/admin/usage")]);
+    if (stale()) return;
     if (!t.ok || !u.ok) return setError(`Błąd ładowania danych (HTTP ${t.status}/${u.status}).`);
-    setTokens((await t.json()).tokens);
-    setUsage(await u.json());
+    const [tokensData, usageData] = await Promise.all([t.json(), u.json()]);
+    if (stale()) return;
+    setTokens(tokensData.tokens);
+    setUsage(usageData);
     setState("in");
   }, []);
 
@@ -86,6 +95,12 @@ export function AdminPanel() {
   }
 
   async function logout() {
+    generation.current++;
+    // Clear everything sensitive, above all a raw token that was shown once.
+    setNewToken(null);
+    setTokens([]);
+    setUsage(null);
+    setError(null);
     await fetch("/api/auth/logout", { method: "POST" });
     setState("out");
   }

@@ -299,8 +299,9 @@ Obraz używa trybu standalone Next.js, działa jako użytkownik bez uprawnień r
 
 ## 8. Znane ograniczenia (świadome uproszczenia)
 
-- **Limity i budżet sprawdzane są przed wywołaniem modelu**, a koszt zapisywany po nim. Kilka równoległych zapytań może więc nieznacznie przekroczyć budżet dzienny. Skalę tego ograniczają rate limity, a twardą granicą jest limit wydatków u dostawcy. Docelowo: rezerwacja kosztu w transakcji albo atomowy licznik.
-- **Blokada logowania po IP** korzysta z `x-forwarded-for`. Na Vercelu ten nagłówek ustawia platforma. Przy self-hostingu aplikacja musi stać za zaufanym reverse proxy, które nadpisuje ten nagłówek.
+- **Limity, limit tokenu i budżet są sprawdzane przed wywołaniem modelu**, a zużycie zapisywane po nim, bez atomowej rezerwacji. Zapytania wysłane **równocześnie** mogą więc przejść sprawdzenie razem, nawet ponad limit zapytań tokenu czy budżet dzienny. Jedno wywołanie kosztuje najwyżej ok. 0,05 $ (limit 2048 tokenów odpowiedzi), więc przekroczenie jest małe i proporcjonalne do liczby równoległych zapytań. Twardą granicą jest limit wydatków u dostawcy. Docelowo: rezerwacja w transakcji (np. `SELECT … FOR UPDATE` na tokenie) i rozliczenie po odpowiedzi.
+- **Zapis zużycia nie jest trwale ponawiany.** Jeśli baza jest niedostępna dokładnie w chwili zapisu po udanej odpowiedzi modelu, to wywołanie nie wejdzie do liczników. Docelowo: kolejka z ponawianiem albo uzgadnianie z raportem kosztów dostawcy.
+- **Blokada logowania po IP** korzysta z `x-forwarded-for`. Na Vercelu ten nagłówek ustawia platforma. Przy self-hostingu aplikacja musi stać za zaufanym reverse proxy, które nadpisuje ten nagłówek. Trzeba też ustawić `PUBLIC_ORIGIN` na publiczny adres, bo za proxy `request.url` pokazuje adres wewnętrzny (używany w sprawdzeniu CSRF i w karcie agenta).
 - **Evale nie są uruchamiane w CI**, bo kosztują i wymagają tokenu do produkcji. Uruchamiane są ręcznie, a wynik jest commitowany do [`evals/RESULTS.md`](evals/RESULTS.md).
 - **Ochrona przed prompt injection nie jest gwarancją.** To otwarty problem całej branży. Dlatego architektura zakłada, że model może zostać zmanipulowany, i ogranicza skutki: brak narzędzi, sekretów i dostępu do danych.
 

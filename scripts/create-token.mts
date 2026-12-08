@@ -28,8 +28,9 @@ const created = await createAccessToken({
 });
 
 const slug = values.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
-mkdirSync(".local", { recursive: true });
-writeFileSync(`.local/${slug}.token`, created.rawToken);
+// Owner-only permissions on POSIX (on Windows the user profile ACLs apply).
+mkdirSync(".local", { recursive: true, mode: 0o700 });
+writeFileSync(`.local/${slug}.token`, created.rawToken, { mode: 0o600 });
 console.log(`Created ${role} token "${values.label}" (id ${created.id}), expires ${created.expiresAt.toISOString()}`);
 console.log(`Raw token saved to .local/${slug}.token. It is not stored anywhere else.`);
 process.exit(0);

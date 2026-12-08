@@ -32,10 +32,23 @@ export async function POST(request: Request) {
   if (!prepared.ok) return jsonError(prepared.status, prepared.code, prepared.message);
 
   const encoder = new TextEncoder();
+  let cancelled = false;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      await prepared.run((chunk) => controller.enqueue(encoder.encode(chunk)));
-      controller.close();
+      try {
+        // If the browser disconnects, the next write throws: generation stops there, and the
+        // service records the partial usage (the tokens already generated were billed).
+        await prepared.run((chunk) => {
+          if (cancelled) throw new Error("client disconnected");
+          controller.enqueue(encoder.encode(chunk));
+        });
+        if (!cancelled) controller.close();
+      } catch {
+        // Stream already closed by the client; nothing left to send.
+      }
+    },
+    cancel() {
+      cancelled = true;
     },
   });
 

@@ -10,6 +10,8 @@ const PRICING: Record<string, { input: number; output: number; cacheWrite: numbe
   "claude-haiku-5-5": { input: 0.1, output: 0.5, cacheWrite: 0.125, cacheRead: 0.01 },
 };
 
+export const PRICING_MODELS = Object.keys(PRICING);
+
 export function priceFor(model: string) {
   // Unknown model: assume the most expensive known price, so the budget errs on the safe side.
   return PRICING[model] ?? PRICING["claude-opus-5-5"];

@@ -12,7 +12,7 @@
     "typecheck": "npm run generate && next typegen && tsc --noEmit",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "token": "tsx scripts/create-token.mts",
+    "token": "npm run generate && tsx scripts/create-token.mts",
     "test": "npm run knowledge && vitest run",
     "eval": "node evals/run.mjs --judge",
     "start": "next start",

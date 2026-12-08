@@ -38,6 +38,22 @@ describe("readJsonBody", () => {
     expect(r.ok).toBe(false);
   });
 
+  it("stops reading a chunked body without Content-Length as soon as it passes the cap", async () => {
+    let pulled = 0;
+    const endless = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        pulled++;
+        controller.enqueue(new Uint8Array(1024).fill(32)); // never ends on its own
+      },
+    });
+    const r = await readJsonBody(
+      new Request("https://agent.test/api/x", { method: "POST", body: endless, duplex: "half" } as RequestInit),
+      10_000,
+    );
+    expect(!r.ok && r.response.status).toBe(413);
+    expect(pulled).toBeLessThan(20); // ~10 chunks of 1 KB, not an unbounded buffer
+  });
+
   it("returns 400 for invalid JSON and the data for valid JSON", async () => {
     const bad = await readJsonBody(req({}, "{nope"), 100);
     expect(!bad.ok && bad.response.status).toBe(400);

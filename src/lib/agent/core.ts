@@ -48,23 +48,72 @@ function buildParams(req: ChatRequest): Anthropic.Beta.MessageCreateParamsNonStr
   };
 }
 
-function computeUsage(message: Anthropic.Beta.BetaMessage): AgentUsage {
+type TokenCounts = {
+  model: string;
+  input_tokens: number;
+  output_tokens: number;
+  cache_read_input_tokens?: number | null;
+  cache_creation_input_tokens?: number | null;
+};
+
+/**
+ * Cost of one response. With server-side fallback, every attempt is billed separately and
+ * top-level `usage` describes only the last one, so sum `usage.iterations` when present,
+ * each at its own model's price. (Any fallback credit is ignored: overcounting is the safe side.)
+ */
+export function computeUsage(message: Anthropic.Beta.BetaMessage): AgentUsage {
   const u = message.usage;
-  const price = priceFor(message.model);
-  const cacheRead = u.cache_read_input_tokens ?? 0;
-  const cacheWrite = u.cache_creation_input_tokens ?? 0;
+  const iterations = (u.iterations ?? []).filter(
+    (it): it is Anthropic.Beta.BetaMessageIterationUsage | Anthropic.Beta.BetaFallbackMessageIterationUsage =>
+      it.type === "message" || it.type === "fallback_message",
+  );
+  const parts: TokenCounts[] =
+    iterations.length > 0 ? iterations.map((it) => ({ ...it, model: it.model ?? message.model })) : [{ ...u, model: message.model }];
+
+  const total: AgentUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 };
+  for (const p of parts) {
+    const price = priceFor(p.model);
+    const cacheRead = p.cache_read_input_tokens ?? 0;
+    const cacheWrite = p.cache_creation_input_tokens ?? 0;
+    total.inputTokens += p.input_tokens;
+    total.outputTokens += p.output_tokens;
+    total.cacheReadTokens += cacheRead;
+    total.cacheWriteTokens += cacheWrite;
+    total.costUsd +=
+      (p.input_tokens * price.input + cacheWrite * price.cacheWrite + cacheRead * price.cacheRead + p.output_tokens * price.output) /
+      1_000_000;
+  }
+  return total;
+}
+
+/**
+ * Usage of a stream that did not finish (guard abort or connection error). The SDK only
+ * updates output_tokens on `message_delta`, so the snapshot can undercount: take the larger
+ * of the reported count and a conservative estimate from the text already generated.
+ */
+function partialUsage(partial: Anthropic.Beta.BetaMessage | undefined, generatedChars: number): AgentUsage {
+  const estimatedOutput = Math.ceil(generatedChars / 2); // ~2 chars/token: deliberately pessimistic
+  if (!partial) {
+    const price = priceFor(MODEL);
+    return { inputTokens: 0, outputTokens: estimatedOutput, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: (estimatedOutput * price.output) / 1_000_000 };
+  }
+  const reported = computeUsage(partial);
+  const missing = Math.max(0, estimatedOutput - reported.outputTokens);
   return {
-    inputTokens: u.input_tokens,
-    outputTokens: u.output_tokens,
-    cacheReadTokens: cacheRead,
-    cacheWriteTokens: cacheWrite,
-    costUsd:
-      (u.input_tokens * price.input +
-        cacheWrite * price.cacheWrite +
-        cacheRead * price.cacheRead +
-        u.output_tokens * price.output) /
-      1_000_000,
+    ...reported,
+    outputTokens: reported.outputTokens + missing,
+    costUsd: reported.costUsd + (missing * priceFor(partial.model).output) / 1_000_000,
   };
+}
+
+/** A stream failure that still carries what the failed call is known to have cost. */
+export class AgentStreamError extends Error {
+  constructor(
+    readonly cause: unknown,
+    readonly usage: AgentUsage,
+  ) {
+    super("Agent stream failed");
+  }
 }
 
 /**
@@ -114,20 +163,27 @@ export async function runAgentStream(
   let emitted = 0;
   let blocked = false;
 
-  for await (const event of stream) {
-    if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-      buffer += event.delta.text;
-      if (guardOutput(buffer).blocked) {
-        blocked = true;
-        stream.abort();
-        break;
-      }
-      const safeEnd = buffer.length - holdBack;
-      if (safeEnd > emitted) {
-        onText(buffer.slice(emitted, safeEnd));
-        emitted = safeEnd;
+  let final: Anthropic.Beta.BetaMessage;
+  try {
+    for await (const event of stream) {
+      if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+        buffer += event.delta.text;
+        if (guardOutput(buffer).blocked) {
+          blocked = true;
+          stream.abort();
+          break;
+        }
+        const safeEnd = buffer.length - holdBack;
+        if (safeEnd > emitted) {
+          onText(buffer.slice(emitted, safeEnd));
+          emitted = safeEnd;
+        }
       }
     }
+    if (!blocked) final = await stream.finalMessage();
+  } catch (err) {
+    // Connection dropped mid-answer: the tokens generated so far were still billed.
+    if (!blocked) throw new AgentStreamError(err, partialUsage(stream.currentMessage, buffer.length));
   }
 
   if (blocked) {
@@ -139,13 +195,10 @@ export async function runAgentStream(
       model: partial?.model ?? MODEL,
       stopReason: "guard_blocked",
       outputBlocked: true,
-      usage: partial
-        ? computeUsage(partial)
-        : { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 },
+      usage: partialUsage(partial, buffer.length),
     };
   }
-
-  const final = await stream.finalMessage();
+  final = final!;
   if (final.stop_reason === "refusal") {
     onText((emitted > 0 ? "\n\n" : "") + REFUSAL_REPLY);
   } else if (buffer.length > emitted) {

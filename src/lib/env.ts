@@ -13,7 +13,10 @@ import { z } from "zod";
  * Secrets (ANTHROPIC_API_KEY, SESSION_SECRET, DATABASE_URL) are not parsed here:
  * they are read where they are used and already fail closed there.
  */
-const unsetIfEmpty = (v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
+/** Models listed in PRICING (src/lib/agent/config.ts). Kept here to avoid an import cycle; a test checks they match. */
+export const PRICED_MODELS = ["claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-5-5"] as const;
+
+const unsetIfEmpty =(v: unknown) => (typeof v === "string" && v.trim() === "" ? undefined : v);
 const positive = (fallback: number, int = false) =>
   z.preprocess(
     (v) => {
@@ -24,7 +27,10 @@ const positive = (fallback: number, int = false) =>
   );
 
 const schema = z.object({
-  ANTHROPIC_MODEL: z.preprocess(unsetIfEmpty, z.string().regex(/^claude-[a-z0-9.-]+$/).default("claude-opus-5-5")),
+  // Only models with a known price: an unpriced model would make the cost budget inaccurate.
+  ANTHROPIC_MODEL: z.preprocess(unsetIfEmpty, z.enum(PRICED_MODELS).default("claude-opus-5-5")),
+  // Public URL when self-hosting behind a reverse proxy (request.url then shows the internal host).
+  PUBLIC_ORIGIN: z.preprocess(unsetIfEmpty, z.url({ protocol: /^https?$/ }).transform((u) => new URL(u).origin).optional()),
   RATE_PER_MINUTE: positive(8, true),
   RATE_PER_HOUR: positive(60, true),
   DAILY_BUDGET_USD: positive(3),

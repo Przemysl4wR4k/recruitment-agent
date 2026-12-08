@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Fake Anthropic client: the test decides which text deltas the "model" streams.
-const script: { deltas: string[]; stop: string } = { deltas: [], stop: "end_turn" };
+const script: { deltas: string[]; stop: string; failAfter?: number; snapshotOutput?: number } = { deltas: [], stop: "end_turn" };
 const usage = { input_tokens: 100, output_tokens: 50, cache_read_input_tokens: 7000, cache_creation_input_tokens: 0 };
 const message = () => ({ model: "claude-opus-5-5", stop_reason: script.stop, usage, content: [{ type: "text", text: script.deltas.join("") }] });
 const abort = vi.fn();
@@ -14,10 +14,15 @@ vi.mock("@anthropic-ai/sdk", () => {
         create,
         stream: () => ({
           abort,
-          currentMessage: message(),
+          // Like the SDK: the snapshot's output_tokens may lag behind the streamed text.
+          currentMessage: { ...message(), usage: { ...usage, output_tokens: script.snapshotOutput ?? usage.output_tokens } },
           finalMessage: async () => message(),
           async *[Symbol.asyncIterator]() {
-            for (const text of script.deltas) yield { type: "content_block_delta", delta: { type: "text_delta", text } };
+            let i = 0;
+            for (const text of script.deltas) {
+              if (script.failAfter !== undefined && i++ === script.failAfter) throw new Error("connection reset");
+              yield { type: "content_block_delta", delta: { type: "text_delta", text } };
+            }
           },
         }),
       },
@@ -26,7 +31,7 @@ vi.mock("@anthropic-ai/sdk", () => {
   return { default: Anthropic };
 });
 
-const { runAgent, runAgentStream, REFUSAL_REPLY } = await import("@/lib/agent/core");
+const { runAgent, runAgentStream, computeUsage, AgentStreamError, REFUSAL_REPLY } = await import("@/lib/agent/core");
 const { CANARY } = await import("@/lib/agent/prompt");
 const { LEAK_FALLBACK } = await import("@/lib/agent/guard");
 
@@ -40,6 +45,8 @@ async function collect() {
 beforeEach(() => {
   abort.mockReset();
   script.stop = "end_turn";
+  script.failAfter = undefined;
+  script.snapshotOutput = undefined;
 });
 
 describe("runAgentStream", () => {
@@ -74,11 +81,45 @@ describe("runAgentStream", () => {
     expect(out).toBe(REFUSAL_REPLY);
   });
 
+  it("does not undercount a blocked answer when the SDK snapshot lags behind the text", async () => {
+    script.deltas = ["a".repeat(4000), CANARY];
+    script.snapshotOutput = 1; // output_tokens not yet updated (no message_delta before the abort)
+    const { outcome } = await collect();
+    expect(outcome.usage.outputTokens).toBeGreaterThanOrEqual(2000); // ~2 chars/token, pessimistic
+  });
+
+  it("keeps the cost of a stream that breaks mid-answer", async () => {
+    script.deltas = ["first part ", "second part ", "never arrives"];
+    script.failAfter = 2;
+    const err = await collect().catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AgentStreamError);
+    const e = err as InstanceType<typeof AgentStreamError>;
+    expect(e.usage.costUsd).toBeGreaterThan(0);
+    expect((e.cause as Error).message).toBe("connection reset");
+  });
+
   it("marks truncated answers", async () => {
     script.deltas = ["A long answer"];
     script.stop = "max_tokens";
     const { out } = await collect();
     expect(out.endsWith(" …")).toBe(true);
+  });
+});
+
+describe("computeUsage with server-side fallback", () => {
+  it("bills every attempt, each at its own model's price", () => {
+    const declined = { type: "message", model: "claude-opus-5-5", input_tokens: 100, output_tokens: 30, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, cache_creation: null };
+    const served = { type: "fallback_message", model: "claude-sonnet-5-5", input_tokens: 100, output_tokens: 200, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, cache_creation: null };
+    const msg = { model: "claude-sonnet-5-5", usage: { input_tokens: 100, output_tokens: 200, iterations: [declined, served] } };
+    const u = computeUsage(msg as never);
+    expect(u.outputTokens).toBe(230);
+    // opus: 100*4 + 30*20 ; sonnet: 100*2 + 200*10  (per million)
+    expect(u.costUsd).toBeCloseTo((100 * 4 + 30 * 20 + 100 * 2 + 200 * 10) / 1e6, 10);
+  });
+
+  it("uses top-level usage when there are no iterations", () => {
+    const u = computeUsage({ model: "claude-opus-5-5", usage: { input_tokens: 10, output_tokens: 10, iterations: null } } as never);
+    expect(u.costUsd).toBeCloseTo((10 * 4 + 10 * 20) / 1e6, 10);
   });
 });
 

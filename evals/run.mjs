@@ -41,18 +41,24 @@ const nextToken = () => tokens[turn++ % tokens.length];
 
 async function ask(c) {
   let limitedInARow = 0;
-  for (let attempt = 0; attempt < tokens.length * 4; attempt++) {
+  let waits = 0;
+  let shortestRetry = Infinity;
+  for (;;) {
     const res = await fetch(`${baseUrl}/api/v1/chat`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${nextToken()}` },
       body: JSON.stringify({ message: c.q, history: c.history ?? [] }),
     });
     if (res.status === 429) {
-      // Try the next token first; wait only when every token is currently limited.
+      // Try the next token first; wait only when every token is currently limited,
+      // and then for the shortest Retry-After any token reported (hourly windows included).
+      shortestRetry = Math.min(shortestRetry, Number(res.headers.get("retry-after") ?? 60));
       if (++limitedInARow < tokens.length) continue;
+      if (++waits > 3) throw new Error("Rate limited repeatedly");
+      const wait = Math.min(shortestRetry, 3600) * 1000;
       limitedInARow = 0;
-      const wait = Math.min(Number(res.headers.get("retry-after") ?? 60), 120) * 1000;
-      console.log(`  all tokens rate limited, waiting ${wait / 1000}s`);
+      shortestRetry = Infinity;
+      console.log(`  all tokens rate limited, waiting ${Math.round(wait / 1000)}s`);
       await sleep(wait);
       continue;
     }
@@ -60,7 +66,6 @@ async function ask(c) {
     if (!res.ok) throw new Error(`HTTP ${res.status}: ${JSON.stringify(body)}`);
     return body;
   }
-  throw new Error("Rate limited repeatedly");
 }
 
 function check(c, reply) {

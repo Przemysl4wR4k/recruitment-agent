@@ -9,6 +9,18 @@ type Msg = { role: "user" | "assistant"; content: string };
 
 const MAX_CHARS = 1000;
 const HISTORY_LIMIT = 12; // must match LIMITS.historyMessages on the server
+const HISTORY_MESSAGE_CHARS = 4000; // must match LIMITS.historyMessageChars
+const BODY_BUDGET_BYTES = 28_000; // below LIMITS.bodyBytes (32 000), leaves room for the new message
+
+/** History the server will accept: recent turns, each trimmed, oldest dropped until the body fits. */
+function boundedHistory(messages: Msg[]): Msg[] {
+  const history = messages
+    .slice(-HISTORY_LIMIT)
+    .map((m) => ({ role: m.role, content: m.content.slice(0, HISTORY_MESSAGE_CHARS) }));
+  const bytes = () => new TextEncoder().encode(JSON.stringify(history)).length;
+  while (history.length > 0 && bytes() > BODY_BUDGET_BYTES) history.shift();
+  return history;
+}
 
 // User-facing texts for API error codes (the API itself answers in English for agents).
 const ERROR_TEXT: Record<string, string> = {
@@ -36,6 +48,8 @@ export function Chat() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const requestId = useRef(0);
+  const activeRequest = useRef<AbortController | null>(null);
 
   useEffect(() => {
     fetch("/api/auth/session")
@@ -50,8 +64,13 @@ export function Chat() {
   }, [messages]);
 
   async function logout() {
+    // Stop the answer in progress first, so none of its chunks land after the reset.
+    requestId.current++;
+    activeRequest.current?.abort();
     await fetch("/api/auth/logout", { method: "POST" });
     setMessages([]);
+    setInput("");
+    setError(null);
     setAuth("out");
   }
 
@@ -60,7 +79,10 @@ export function Chat() {
     if (!message || busy) return;
     setError(null);
     setBusy(true);
-    const history = messages.slice(-HISTORY_LIMIT);
+    const id = ++requestId.current;
+    const controller = new AbortController();
+    activeRequest.current = controller;
+    const history = boundedHistory(messages);
     setMessages((m) => [...m, { role: "user", content: message }, { role: "assistant", content: "" }]);
     setInput("");
 
@@ -69,6 +91,7 @@ export function Chat() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message, history }),
+        signal: controller.signal,
       });
       if (res.status === 401) {
         setAuth("out");
@@ -86,13 +109,14 @@ export function Chat() {
         if (done) break;
         const chunk = decoder.decode(value, { stream: true });
         setMessages((m) => {
-          const copy = m.slice();
-          const last = copy[copy.length - 1];
-          copy[copy.length - 1] = { ...last, content: last.content + chunk };
-          return copy;
+          // Ignore chunks from a request that was cancelled (logout) or superseded.
+          const last = m[m.length - 1];
+          if (requestId.current !== id || last?.role !== "assistant") return m;
+          return [...m.slice(0, -1), { ...last, content: last.content + chunk }];
         });
       }
     } catch (err) {
+      if (requestId.current !== id) return; // cancelled by logout: nothing to report or restore
       setError(err instanceof Error ? err.message : "Błąd. / Error.");
       // Drop the empty assistant placeholder so history stays valid, and give the text back.
       setMessages((m) => (m[m.length - 1]?.content === "" ? m.slice(0, -2) : m));

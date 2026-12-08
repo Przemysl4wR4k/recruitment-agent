@@ -1,10 +1,11 @@
+import { publicOrigin } from "@/lib/http";
 import { connection } from "next/server";
 import { LIMITS } from "@/lib/agent/config";
 
 /** OpenAPI 3.1 description of the programmatic interfaces (public; contains no secrets). */
 export async function GET(request: Request) {
   await connection();
-  const origin = new URL(request.url).origin;
+  const origin = publicOrigin(request);
   const error = { $ref: "#/components/schemas/Error" };
   const errorResponse = (description: string) => ({ description, content: { "application/json": { schema: error } } });
 

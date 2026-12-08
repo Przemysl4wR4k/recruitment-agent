@@ -1,11 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { envProblem, isAgentDisabled, parseEnv } from "@/lib/env";
+import { PRICING_MODELS } from "@/lib/agent/config";
+import { envProblem, isAgentDisabled, parseEnv, PRICED_MODELS } from "@/lib/env";
 
 afterEach(() => vi.unstubAllEnvs());
 
 describe("parseEnv", () => {
   it("uses safe defaults when nothing is set (empty strings count as unset)", () => {
     expect(parseEnv({})).toEqual({
+      PUBLIC_ORIGIN: undefined,
       ANTHROPIC_MODEL: "claude-opus-5-5",
       RATE_PER_MINUTE: 8,
       RATE_PER_HOUR: 60,
@@ -29,8 +31,16 @@ describe("parseEnv", () => {
     expect(() => parseEnv({ DAILY_BUDGET_USD: "Infinity" })).toThrow(/DAILY_BUDGET_USD/);
   });
 
-  it("rejects a malformed model id", () => {
+  it("accepts only models with a known price (otherwise the budget would be inaccurate)", () => {
     expect(() => parseEnv({ ANTHROPIC_MODEL: "gpt-4o; rm -rf /" })).toThrow(/ANTHROPIC_MODEL/);
+    expect(() => parseEnv({ ANTHROPIC_MODEL: "claude-opus-5" })).toThrow(/ANTHROPIC_MODEL/);
+    expect([...PRICED_MODELS].sort()).toEqual([...PRICING_MODELS].sort());
+  });
+
+  it("normalises PUBLIC_ORIGIN and rejects non-http values", () => {
+    expect(parseEnv({ PUBLIC_ORIGIN: "https://agent.example/some/path" }).PUBLIC_ORIGIN).toBe("https://agent.example");
+    expect(parseEnv({}).PUBLIC_ORIGIN).toBeUndefined();
+    expect(() => parseEnv({ PUBLIC_ORIGIN: "javascript:alert(1)" })).toThrow(/PUBLIC_ORIGIN/);
   });
 
   it("never puts the offending value into the error message", () => {

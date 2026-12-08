@@ -120,8 +120,8 @@ Przemek zbudował tego agenta w ramach etapu 1 rekrutacji, z Claude Code. Projek
 - **Systemy operacyjne:** pracował na Linuksie i Windowsie. Na macOS musiałby się przestawić, ale nie spodziewa się z tym problemu.
 
 ## Dostępność i preferencje
-- **Lokalizacja:** mieszka w Szczecinku (tam, gdzie siedziba MKM Labs).
-- **Tryb pracy:** preferuje zdalną, ale bez problemu może pracować stacjonarnie lub hybrydowo w Szczecinku.
+- **Lokalizacja:** mieszka w Szczecinku.
+- **Tryb pracy:** preferuje pracę zdalną, ale bez problemu może pracować hybrydowo lub stacjonarnie.
 - **Relokacja:** możliwa. Najchętniej Poznań, Warszawa lub Wrocław, w razie potrzeby także inne miasta.
 - **Godziny pracy:** najchętniej elastyczne. Jeśli stałe, to preferuje 9–17 zamiast 7–15. W razie potrzeby dostosuje się do wczesnych godzin lub pracy popołudniowo-wieczornej (np. pod klientów z USA).
 - **Spotkania:** codzienne lub rzadsze, oba warianty mu odpowiadają.

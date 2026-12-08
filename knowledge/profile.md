@@ -86,7 +86,7 @@ Bardzo dobrze wspomina AirSlate: świetne warunki pracy, nie miał na co narzeka
 - Mniejsze projekty ćwiczeniowe z 2024 r. (TypeScript): elevatorApp, calendarApp, weatherApp.
 
 ## Ograniczenia i obszary do rozwoju
-- **Backend:** komercyjnie pracował głównie na froncie (Angular). Backend w Node.js zna z projektów prywatnych (serwer multiplayer w grze, kursy Node.js/Express/MongoDB na Courserze w 2021 r.) i z kontaktu z serwerem analitycznym Node.js w AirSlate, ale nie ma komercyjnego doświadczenia jako backend developer. React na poziomie podstawowym (staż, kurs, projekty).
+- **Backend:** komercyjnie pracował głównie na froncie (Angular). Backend w Node.js zna z projektów prywatnych (serwer multiplayer w grze, kursy Node.js/Express/MongoDB na Courserze w 2021 r.) i z kontaktu z serwerem analitycznym Node.js w AirSlate, ale nie ma komercyjnego doświadczenia jako backend developer. React na poziomie podstawowym: staż w Hilo Solutions (2021), kurs na Courserze (2021) oraz ten agent rekrutacyjny (Next.js/React, zbudowany z Claude Code). Innych projektów w React nie ma.
 - **Bazy danych:** zna SQL (studia, kurs MongoDB), ale ta wiedza jest „zakurzona”, bo w ostatnich latach pracował głównie na froncie.
 - **DevOps:** niewielkie doświadczenie. Konfiguruje CI/CD (GitLab CI w pracy, GitHub Actions prywatnie) i przygotował skrypty wdrożenia gry na VPS, ale administracja serwerami i infrastrukturą nie jest jego mocną stroną.
 - **Agenci AI i integracje LLM po stronie backendu:** nowy obszar, intensywnie poznawany (m.in. w tym zadaniu).

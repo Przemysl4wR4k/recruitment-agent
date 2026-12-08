@@ -14,6 +14,9 @@ export const RATE = {
   perMinute: Number(process.env.RATE_PER_MINUTE ?? 8),
   perHour: Number(process.env.RATE_PER_HOUR ?? 60),
   dailyBudgetUsd: Number(process.env.DAILY_BUDGET_USD ?? 3),
+  // One token can use at most this much per UTC day, so a single client (e.g. an
+  // automated test run) cannot exhaust the global budget for everyone else.
+  tokenDailyBudgetUsd: Number(process.env.TOKEN_DAILY_BUDGET_USD ?? 1),
   loginFailuresPer15Min: 10,
 } as const;
 
@@ -30,14 +33,22 @@ function startOfUtcDay(): Date {
   return d;
 }
 
+function secondsUntilUtcMidnight(): number {
+  return Math.max(60, Math.ceil((startOfUtcDay().getTime() + 86_400_000 - Date.now()) / 1000));
+}
+
 export async function checkLimits(token: { id: string; maxRequests: number }): Promise<LimitVerdict> {
   const now = Date.now();
   const prisma = db();
-  const [lastMinute, lastHour, lifetime, todayCost] = await Promise.all([
-    prisma.usageEvent.count({ where: { tokenId: token.id, createdAt: { gte: new Date(now - 60_000) } } }),
-    prisma.usageEvent.count({ where: { tokenId: token.id, createdAt: { gte: new Date(now - 3_600_000) } } }),
-    prisma.usageEvent.count({ where: { tokenId: token.id, status: { in: BILLABLE } } }),
+  // Windows count only real model calls: rejected attempts are logged for audit,
+  // but they do not extend the lock-out of a client that retries.
+  const billable = { tokenId: token.id, status: { in: BILLABLE } };
+  const [lastMinute, lastHour, lifetime, todayCost, tokenTodayCost] = await Promise.all([
+    prisma.usageEvent.count({ where: { ...billable, createdAt: { gte: new Date(now - 60_000) } } }),
+    prisma.usageEvent.count({ where: { ...billable, createdAt: { gte: new Date(now - 3_600_000) } } }),
+    prisma.usageEvent.count({ where: billable }),
     prisma.usageEvent.aggregate({ _sum: { costUsd: true }, where: { createdAt: { gte: startOfUtcDay() } } }),
+    prisma.usageEvent.aggregate({ _sum: { costUsd: true }, where: { tokenId: token.id, createdAt: { gte: startOfUtcDay() } } }),
   ]);
 
   if (lastMinute >= RATE.perMinute) {
@@ -48,6 +59,9 @@ export async function checkLimits(token: { id: string; maxRequests: number }): P
   }
   if (lifetime >= token.maxRequests) {
     return { ok: false, status: 403, code: "QUOTA_EXCEEDED", message: "This access token has used its request quota. Contact the candidate for a new one." };
+  }
+  if (Number(tokenTodayCost._sum.costUsd ?? 0) >= RATE.tokenDailyBudgetUsd) {
+    return { ok: false, status: 429, code: "RATE_LIMITED", message: "This token's daily cost limit is reached. Try again tomorrow (UTC).", retryAfterSeconds: secondsUntilUtcMidnight() };
   }
   const spent = Number(todayCost._sum.costUsd ?? 0);
   if (spent >= RATE.dailyBudgetUsd) {

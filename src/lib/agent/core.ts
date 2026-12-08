@@ -132,12 +132,16 @@ export async function runAgentStream(
 
   if (blocked) {
     onText("\n\n" + LEAK_FALLBACK);
+    // The aborted call still cost money: count what was used so far toward the budget.
+    const partial = stream.currentMessage;
     return {
       reply: LEAK_FALLBACK,
-      model: MODEL,
+      model: partial?.model ?? MODEL,
       stopReason: "guard_blocked",
       outputBlocked: true,
-      usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 },
+      usage: partial
+        ? computeUsage(partial)
+        : { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 },
     };
   }
 

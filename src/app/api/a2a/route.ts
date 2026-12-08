@@ -35,7 +35,8 @@ export async function POST(request: Request) {
   if (!body.ok) return rpcError(null, -32700, "Parse error or body too large.", undefined, 400);
 
   const token = await authenticateBearer(request.headers.get("authorization"));
-  if (!token) return rpcError(null, -32001, "Unauthorized: missing, invalid, expired or revoked bearer token.", undefined, 401);
+  // -32000 (generic server error): -32001 is reserved by A2A for TaskNotFound.
+  if (!token) return rpcError(null, -32000, "Unauthorized: missing, invalid, expired or revoked bearer token.", undefined, 401);
 
   const rpc = rpcSchema.safeParse(body.data);
   if (!rpc.success) return rpcError(null, -32600, "Invalid JSON-RPC request.");

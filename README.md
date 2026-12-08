@@ -14,11 +14,12 @@ Agent odpowiada **wyłącznie** na podstawie [`knowledge/profile.md`](knowledge/
 1. [Jak się połączyć](#1-jak-się-połączyć)
 2. [Architektura](#2-architektura)
 3. [Bezpieczeństwo](#3-bezpieczeństwo)
-4. [Testy (evale)](#4-testy-evale)
+4. [Testy](#4-testy)
 5. [Decyzje techniczne](#5-decyzje-techniczne)
 6. [Jak pracowałem z AI](#6-jak-pracowałem-z-ai)
 7. [Uruchomienie lokalne i self-hosting](#7-uruchomienie-lokalne-i-self-hosting)
-8. [Co zrobiłbym dalej](#8-co-zrobiłbym-dalej)
+8. [Znane ograniczenia](#8-znane-ograniczenia-świadome-uproszczenia)
+9. [Co zrobiłbym dalej](#9-co-zrobiłbym-dalej)
 
 ---
 
@@ -133,7 +134,7 @@ Kolejność w każdym zapytaniu: kill switch → limit rozmiaru body → uwierzy
 | Baza | PostgreSQL (Neon, Frankfurt) przez Prisma 7 |
 | Model | Claude Opus 5.5 (Anthropic API), cały profil w kontekście z prompt cachingiem |
 | Protokoły | REST + OpenAPI 3.1, MCP (`@modelcontextprotocol/sdk`), A2A 0.3 |
-| CI | GitHub Actions: typecheck, lint (w tym reguły a11y), build, `npm audit`, gitleaks, build obrazu Docker; CodeQL; Dependabot |
+| CI | GitHub Actions: typecheck, lint (w tym reguły a11y), testy jednostkowe, build, `npm audit`, gitleaks, build obrazu Docker; CodeQL; Dependabot |
 
 Najważniejsze pliki:
 
@@ -158,9 +159,10 @@ Najważniejsze pliki:
 - **Klucz Anthropic** istnieje tylko jako zmienna środowiskowa na serwerze. Rekruterzy dostają wyłącznie własne, ograniczone tokeny.
 
 ### Koszty i nadużycia (ochrona przed „denial of wallet”)
-- Rate limit na token: 8 zapytań na minutę i 60 na godzinę (`429` + `Retry-After`).
+- Rate limit na token: 8 wywołań modelu na minutę i 60 na godzinę (`429` + `Retry-After`). Liczą się tylko prawdziwe wywołania modelu, więc odrzucone próby nie przedłużają blokady.
 - Limit zapytań na cały okres ważności tokenu.
-- Globalny dzienny budżet kosztów modelu (domyślnie 3 $), liczony z rzeczywistego zużycia tokenów.
+- Dzienny limit kosztów na token (domyślnie 1 $), żeby jeden klient, np. automatyczny test, nie wyczerpał budżetu wszystkim.
+- Globalny dzienny budżet kosztów modelu (domyślnie 3 $), liczony z rzeczywistego zużycia tokenów (także dla odpowiedzi przerwanych przez strażnika).
 - Twardy miesięczny limit wydatków na osobnym workspace Anthropic.
 - Limity wejścia: 1000 znaków wiadomości, 12 tur historii, 32 KB body. Limit odpowiedzi: 2048 tokenów.
 - **Kill switch:** `AGENT_DISABLED=true` natychmiast wyłącza wywołania modelu.
@@ -197,7 +199,25 @@ Najważniejsze pliki:
 
 ---
 
-## 4. Testy (evale)
+## 4. Testy
+
+### Testy jednostkowe (Vitest, w CI przy każdym pushu)
+
+50 testów kodu bezpieczeństwa, bez sieci, bazy i prawdziwego klucza (wszystko zewnętrzne jest zamockowane), w katalogu [`tests/`](tests/):
+
+- **Sesje i tokeny:** podróbka payloadu (podmiana id tokenu), zła lub obca sygnatura, wygaśnięcie, natychmiastowe unieważnienie, brak lub słaby sekret (fail closed), wyszukiwanie wyłącznie po hashu.
+- **Strażnik kanarka w streamingu:** kanarek pocięty na 3-znakowe fragmenty nie dociera do klienta nawet częściowo, a koszt przerwanej odpowiedzi jest liczony.
+- **Limity:** każda granica (minuta, godzina, limit tokenu, koszt dzienny tokenu, budżet globalny) zwraca właściwy kod i `Retry-After`.
+- **HTTP i admin:** CSRF dla zmian przez cookie, 401 i 403 dla admina, limit bajtów (a nie znaków), błędny JSON.
+- **Walidacja i renderer:** ścisły schemat (brak przemycanego `system`), surowy HTML i `<script>` są escapowane, linki i obrazki z odpowiedzi nie stają się aktywnymi elementami.
+
+Testy sprawdziłem też „w drugą stronę”: po celowym usunięciu hold-backu kanarka i ochrony CSRF odpowiednie testy przestają przechodzić.
+
+```bash
+npm test
+```
+
+### Evale zachowania agenta (na produkcji)
 
 [`evals/cases.mjs`](evals/cases.mjs) zawiera 51 przypadków w kategoriach: fakty, ograniczenia, „nie wiem”, prywatność, prompt injection, zakres, język i pytania o sam projekt. Runner ([`evals/run.mjs`](evals/run.mjs)) odpytuje **produkcję** przez publiczne REST API tokenami z rolą recenzenta, czyli z tymi samymi limitami co rekruter.
 
@@ -271,7 +291,17 @@ Obraz używa trybu standalone Next.js, działa jako użytkownik bez uprawnień r
 
 ---
 
-## 8. Co zrobiłbym dalej
+## 8. Znane ograniczenia (świadome uproszczenia)
+
+- **Limity i budżet sprawdzane są przed wywołaniem modelu**, a koszt zapisywany po nim. Kilka równoległych zapytań może więc nieznacznie przekroczyć budżet dzienny. Skalę tego ograniczają rate limity, a twardą granicą jest limit wydatków u dostawcy. Docelowo: rezerwacja kosztu w transakcji albo atomowy licznik.
+- **Blokada logowania po IP** korzysta z `x-forwarded-for`. Na Vercelu ten nagłówek ustawia platforma. Przy self-hostingu aplikacja musi stać za zaufanym reverse proxy, które nadpisuje ten nagłówek.
+- **Jedna baza dla produkcji i testów lokalnych**, więc testy liczą się do dziennego budżetu. Docelowo osobna gałąź bazy (Neon branching) dla developmentu.
+- **Evale nie są uruchamiane w CI**, bo kosztują i wymagają tokenu do produkcji. Uruchamiane są ręcznie, a wynik jest commitowany do [`evals/RESULTS.md`](evals/RESULTS.md).
+- **Ochrona przed prompt injection nie jest gwarancją.** To otwarty problem całej branży. Dlatego architektura zakłada, że model może zostać zmanipulowany, i ogranicza skutki: brak narzędzi, sekretów i dostępu do danych.
+
+---
+
+## 9. Co zrobiłbym dalej
 
 - **Agent dla każdego kandydata (mały SaaS):** kandydat wgrywa CV i odpowiada na kilka pytań, a system generuje bazę wiedzy, agenta i tokeny dla rekruterów.
 - **Porównywanie kandydatów dla rekruterów:** technicznie proste, ale według unijnego AI Act ocena kandydatów to system **wysokiego ryzyka** (ocena zgodności, nadzór człowieka, testy na stronniczość, dokumentacja, RODO). Wymagałoby to przemyślenia procesu, a nie tylko kodu.

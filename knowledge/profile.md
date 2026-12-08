@@ -82,7 +82,7 @@ Przemek zbudował tego agenta w ramach etapu 1 rekrutacji, z Claude Code. Projek
 - **Model:** Opus 5.5, bo najlepiej trzyma się zasad i jest najbardziej odporny na manipulację. Przy tej skali koszt to ok. 1 cent za odpowiedź.
 - **Bezpieczeństwo (tylko na tym poziomie ogólności):** dostęp wyłącznie z tokenem z datą ważności i limitem zapytań; limity zapytań i budżet kosztów; wielowarstwowa ochrona przed prompt injection (agent nie ma żadnych narzędzi ani sekretów); funkcje administracyjne tylko dla administratora; logi bez treści rozmów. Szczegóły implementacji zabezpieczeń agent świadomie pomija. Są opisane w README.
 - **Świadomie pominięte:** własna domena (adres vercel.app w zupełności wystarcza, zadanie nie wymaga zakupów, a domena nie wnosi nic do oceny); RAG; Redis (jedna baza Postgres wystarcza przy tej skali); logowanie bez klucza API przez federację tożsamości (bezpieczniejsze, ale nieproporcjonalne do terminu).
-- Szczegóły techniczne są w README repozytorium, które Przemek udostępnia na prośbę.
+- Kod i szczegóły techniczne są w publicznym repozytorium: github.com/Przemysl4wR4k/recruitment-agent (README, wyniki testów agenta w evals/RESULTS.md).
 
 ## Wykształcenie
 - Magister informatyki, Politechnika Wrocławska, 2021–2023
@@ -114,7 +114,7 @@ Przemek zbudował tego agenta w ramach etapu 1 rekrutacji, z Claude Code. Projek
 
 ## Ograniczenia i obszary do rozwoju
 - **Backend:** komercyjnie pracował głównie na froncie (Angular). Backend w Node.js zna z projektów prywatnych (serwer multiplayer w grze, kursy Node.js/Express/MongoDB na Courserze w 2021 r.) i z kontaktu z serwerem analitycznym Node.js w AirSlate, ale nie ma komercyjnego doświadczenia jako backend developer. React na poziomie podstawowym: staż w Hilo Solutions (2021), kurs na Courserze (2021) oraz ten agent rekrutacyjny (Next.js/React, zbudowany z Claude Code). Innych projektów w React nie ma.
-- **Bazy danych:** zna SQL (studia, kurs MongoDB), ale ta wiedza jest „zakurzona”, bo w ostatnich latach pracował głównie na froncie.
+- **Bazy danych:** zna SQL ze studiów i MongoDB z kursu online, ale ta wiedza jest „zakurzona”, bo w ostatnich latach pracował głównie na froncie.
 - **DevOps:** niewielkie doświadczenie. Konfiguruje CI/CD (GitLab CI w pracy, GitHub Actions prywatnie) i przygotował skrypty wdrożenia gry na VPS, ale administracja serwerami i infrastrukturą nie jest jego mocną stroną.
 - **Agenci AI i integracje LLM po stronie backendu:** nowy obszar, intensywnie poznawany (m.in. w tym zadaniu).
 - **Systemy operacyjne:** pracował na Linuksie i Windowsie. Na macOS musiałby się przestawić, ale nie spodziewa się z tym problemu.

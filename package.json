@@ -13,6 +13,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "token": "tsx scripts/create-token.mts",
+    "test": "npm run knowledge && vitest run",
     "eval": "node evals/run.mjs --judge",
     "start": "next start",
     "lint": "eslint"
@@ -30,7 +31,7 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^24.19.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "dotenv": "18.0.10",
@@ -39,7 +40,8 @@
     "prisma": "7.10.1",
     "tailwindcss": "4.3.3",
     "tsx": "4.23.15",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "5.1.2"
   },
   "overrides": {
     "effect": "3.22.6"

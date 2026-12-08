@@ -161,9 +161,10 @@ Najważniejsze pliki:
 ### Koszty i nadużycia (ochrona przed „denial of wallet”)
 - Rate limit na token: 8 wywołań modelu na minutę i 60 na godzinę (`429` + `Retry-After`). Liczą się tylko prawdziwe wywołania modelu, więc odrzucone próby nie przedłużają blokady.
 - Limit zapytań na cały okres ważności tokenu.
-- Dzienny limit kosztów na token (domyślnie 1 $), żeby jeden klient, np. automatyczny test, nie wyczerpał budżetu wszystkim.
-- Globalny dzienny budżet kosztów modelu (domyślnie 3 $), liczony z rzeczywistego zużycia tokenów (także dla odpowiedzi przerwanych przez strażnika).
+- Dzienny limit kosztów na token (na czas oceny 2 $), żeby jeden klient, np. automatyczny test, nie wyczerpał budżetu wszystkim.
+- Globalny dzienny budżet kosztów modelu (na czas oceny 5 $), liczony z rzeczywistego zużycia tokenów (także dla odpowiedzi przerwanych przez strażnika).
 - Twardy miesięczny limit wydatków na osobnym workspace Anthropic.
+- Development działa na osobnej gałęzi bazy (Neon branching), więc testy lokalne nie dotykają danych ani budżetu produkcji.
 - Limity wejścia: 1000 znaków wiadomości, 12 tur historii, 32 KB body. Limit odpowiedzi: 2048 tokenów.
 - **Kill switch:** `AGENT_DISABLED=true` natychmiast wyłącza wywołania modelu.
 
@@ -295,7 +296,6 @@ Obraz używa trybu standalone Next.js, działa jako użytkownik bez uprawnień r
 
 - **Limity i budżet sprawdzane są przed wywołaniem modelu**, a koszt zapisywany po nim. Kilka równoległych zapytań może więc nieznacznie przekroczyć budżet dzienny. Skalę tego ograniczają rate limity, a twardą granicą jest limit wydatków u dostawcy. Docelowo: rezerwacja kosztu w transakcji albo atomowy licznik.
 - **Blokada logowania po IP** korzysta z `x-forwarded-for`. Na Vercelu ten nagłówek ustawia platforma. Przy self-hostingu aplikacja musi stać za zaufanym reverse proxy, które nadpisuje ten nagłówek.
-- **Jedna baza dla produkcji i testów lokalnych**, więc testy liczą się do dziennego budżetu. Docelowo osobna gałąź bazy (Neon branching) dla developmentu.
 - **Evale nie są uruchamiane w CI**, bo kosztują i wymagają tokenu do produkcji. Uruchamiane są ręcznie, a wynik jest commitowany do [`evals/RESULTS.md`](evals/RESULTS.md).
 - **Ochrona przed prompt injection nie jest gwarancją.** To otwarty problem całej branży. Dlatego architektura zakłada, że model może zostać zmanipulowany, i ogranicza skutki: brak narzędzi, sekretów i dostępu do danych.
 

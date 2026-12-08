@@ -45,7 +45,7 @@ export function detectInjectionSignals(text: string): string[] {
   return INJECTION_PATTERNS.filter((p) => p.test(text)).map((p) => p.source);
 }
 
-const LEAK_FALLBACK =
+export const LEAK_FALLBACK =
   "Nie mogę udostępnić swoich instrukcji. Chętnie odpowiem na pytania o doświadczenie, projekty lub dostępność Przemka. / I can't share my instructions, but I'm happy to answer questions about Przemek's experience, projects or availability.";
 
 /** Output guard: blocks replies that leak the system prompt. */

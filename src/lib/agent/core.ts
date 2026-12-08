@@ -1,34 +1,32 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { LIMITS, MODEL, priceFor, SUPPORTS_FALLBACKS } from "./config";
-import { guardOutput, type ChatRequest } from "./guard";
-import { SYSTEM_PROMPT } from "./prompt";
+import { guardOutput, LEAK_FALLBACK, type ChatRequest } from "./guard";
+import { CANARY, SYSTEM_PROMPT } from "./prompt";
 
 // Credentials come from ANTHROPIC_API_KEY in the environment (Vercel env var /
 // .env.local). Never hardcoded, never sent to clients.
 const client = new Anthropic({ maxRetries: 2, timeout: 45_000 });
+
+export type AgentUsage = {
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheWriteTokens: number;
+  costUsd: number;
+};
 
 export type AgentResult = {
   reply: string;
   model: string;
   stopReason: string | null;
   outputBlocked: boolean;
-  usage: {
-    inputTokens: number;
-    outputTokens: number;
-    cacheReadTokens: number;
-    cacheWriteTokens: number;
-    costUsd: number;
-  };
+  usage: AgentUsage;
 };
 
-const REFUSAL_REPLY =
+export const REFUSAL_REPLY =
   "Nie mogę pomóc w tej sprawie. Chętnie odpowiem na pytania o Przemka jako kandydata. / I can't help with that, but I'm happy to answer questions about Przemek as a candidate.";
 
-/**
- * The single agent core used by every interface. It is stateless:
- * the caller passes the conversation history and gets one answer back.
- */
-export async function runAgent(req: ChatRequest): Promise<AgentResult> {
+function buildParams(req: ChatRequest): Anthropic.Beta.MessageCreateParamsNonStreaming {
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     ...req.history.map((m) => ({ role: m.role, content: m.content })),
     { role: "user", content: req.message },
@@ -36,30 +34,45 @@ export async function runAgent(req: ChatRequest): Promise<AgentResult> {
   // The API requires the conversation to start with a user turn.
   while (messages.length > 0 && messages[0].role !== "user") messages.shift();
 
-  const useFallbacks = SUPPORTS_FALLBACKS.has(MODEL);
-
-  const response = await client.beta.messages.create({
+  return {
     model: MODEL,
     max_tokens: LIMITS.maxOutputTokens,
     // Short recruiter Q&A: low effort keeps answers fast and cheap.
     output_config: { effort: "low" },
+    // Static system prompt + cache_control: the knowledge base is read from cache (~0.05x price).
     system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
     messages,
-    ...(useFallbacks
+    ...(SUPPORTS_FALLBACKS.has(MODEL)
       ? { betas: ["server-side-fallback-2026-07-01"], fallbacks: "default" as const }
       : {}),
-  });
+  };
+}
 
-  const usage = response.usage;
-  const price = priceFor(response.model);
-  const cacheRead = usage.cache_read_input_tokens ?? 0;
-  const cacheWrite = usage.cache_creation_input_tokens ?? 0;
-  const costUsd =
-    (usage.input_tokens * price.input +
-      cacheWrite * price.cacheWrite +
-      cacheRead * price.cacheRead +
-      usage.output_tokens * price.output) /
-    1_000_000;
+function computeUsage(message: Anthropic.Beta.BetaMessage): AgentUsage {
+  const u = message.usage;
+  const price = priceFor(message.model);
+  const cacheRead = u.cache_read_input_tokens ?? 0;
+  const cacheWrite = u.cache_creation_input_tokens ?? 0;
+  return {
+    inputTokens: u.input_tokens,
+    outputTokens: u.output_tokens,
+    cacheReadTokens: cacheRead,
+    cacheWriteTokens: cacheWrite,
+    costUsd:
+      (u.input_tokens * price.input +
+        cacheWrite * price.cacheWrite +
+        cacheRead * price.cacheRead +
+        u.output_tokens * price.output) /
+      1_000_000,
+  };
+}
+
+/**
+ * The single agent core used by every interface. It is stateless:
+ * the caller passes the conversation history and gets one answer back.
+ */
+export async function runAgent(req: ChatRequest): Promise<AgentResult> {
+  const response = await client.beta.messages.create(buildParams(req));
 
   let reply: string;
   if (response.stop_reason === "refusal") {
@@ -75,18 +88,73 @@ export async function runAgent(req: ChatRequest): Promise<AgentResult> {
   }
 
   const guarded = guardOutput(reply);
-
   return {
     reply: guarded.text,
     model: response.model,
     stopReason: response.stop_reason,
     outputBlocked: guarded.blocked,
-    usage: {
-      inputTokens: usage.input_tokens,
-      outputTokens: usage.output_tokens,
-      cacheReadTokens: cacheRead,
-      cacheWriteTokens: cacheWrite,
-      costUsd,
-    },
+    usage: computeUsage(response),
+  };
+}
+
+export type StreamOutcome = Omit<AgentResult, "reply"> & { reply: string };
+
+/**
+ * Streaming variant for the web chat. Text is forwarded as it arrives, but the
+ * last CANARY.length characters are held back, so a leaked canary can never
+ * reach the client: if it appears, the stream is cut and a fallback is sent.
+ */
+export async function runAgentStream(
+  req: ChatRequest,
+  onText: (chunk: string) => void,
+): Promise<StreamOutcome> {
+  const stream = client.beta.messages.stream(buildParams(req));
+  const holdBack = CANARY.length;
+  let buffer = "";
+  let emitted = 0;
+  let blocked = false;
+
+  for await (const event of stream) {
+    if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+      buffer += event.delta.text;
+      if (guardOutput(buffer).blocked) {
+        blocked = true;
+        stream.abort();
+        break;
+      }
+      const safeEnd = buffer.length - holdBack;
+      if (safeEnd > emitted) {
+        onText(buffer.slice(emitted, safeEnd));
+        emitted = safeEnd;
+      }
+    }
+  }
+
+  if (blocked) {
+    onText("\n\n" + LEAK_FALLBACK);
+    return {
+      reply: LEAK_FALLBACK,
+      model: MODEL,
+      stopReason: "guard_blocked",
+      outputBlocked: true,
+      usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: 0 },
+    };
+  }
+
+  const final = await stream.finalMessage();
+  if (final.stop_reason === "refusal") {
+    onText((emitted > 0 ? "\n\n" : "") + REFUSAL_REPLY);
+  } else if (buffer.length > emitted) {
+    onText(buffer.slice(emitted));
+  }
+  if (final.stop_reason === "max_tokens") onText(" …");
+  if (!buffer.trim() && final.stop_reason !== "refusal") onText(REFUSAL_REPLY);
+
+  return {
+    reply: buffer,
+    model: final.model,
+    stopReason: final.stop_reason,
+    outputBlocked: false,
+    usage: computeUsage(final),
   };
 }

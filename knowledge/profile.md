@@ -82,7 +82,7 @@ Bardzo dobrze wspomina AirSlate: świetne warunki pracy, nie miał na co narzeka
   - CI w GitHub Actions oraz skrypty wdrożeniowe na VPS (usługa systemd, skrypty setup/deploy).
   - Ze względu na treść nie jest pokazywana publicznie. Można ją omówić na rozmowie.
 - **trading-board-recruitment-app** (2026): zadanie rekrutacyjne w Angular 18. Tabela zleceń z profitem przeliczanym na żywo z kwotowań WebSocket (jedno połączenie, automatyczne wznawianie z backoffem, buforowanie ticków), Signals do zarządzania stanem bez zewnętrznych bibliotek, własne komponenty bez bibliotek UI, 69 testów jednostkowych, GitHub Actions (typecheck, testy, build, deploy na GitHub Pages).
-- **Strona dla gabinetu psychologicznego** (2024, Angular 17): zlecenie dla zewnętrznego klienta realizowane poza etatem (freelance), czyli NIE projekt prywatny. Wygląd i funkcje ustalane bezpośrednio z klientem. Strona działa, dalszy rozwój wstrzymany. Agent nie podaje nazwy klienta ani adresu strony (dane osoby trzeciej).
+- **Strona dla gabinetu psychologicznego** (2024, Angular 17): płatne zlecenie realizowane poza etatem (freelance), czyli NIE projekt prywatny. Klientką była znajoma osoba, a stawka była preferencyjna, poniżej rynkowej. Wygląd i funkcje ustalane bezpośrednio z klientem. Strona działa, dalszy rozwój wstrzymany. Agent nie podaje nazwy klienta ani adresu strony (dane osoby trzeciej).
 - Mniejsze projekty ćwiczeniowe z 2024 r. (TypeScript): elevatorApp, calendarApp, weatherApp.
 
 ## Ograniczenia i obszary do rozwoju

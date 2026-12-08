@@ -59,26 +59,36 @@ Bardzo dobrze wspomina AirSlate: świetne warunki pracy, nie miał na co narzeka
 
 ## Wykształcenie
 - Magister informatyki, Politechnika Wrocławska, 2021–2023
-- Inżynier informatyki, Politechnika Wrocławska, 2017–2021
+- Inżynier informatyki, Politechnika Wrocławska, 2017–2021 (praca inżynierska: aplikacja na Androida w Kotlinie)
+- Na studiach m.in. projekt uczenia maszynowego w Pythonie (porównanie metod resamplingu i klasyfikatorów na danych medycznych, sieć neuronowa)
+- Kursy online (Coursera, 2021): Node.js (Express, MongoDB/Mongoose), React, Bootstrap
 
 ## Doświadczenie z AI i agentami
 - Z narzędzi LLM korzysta od początku ich popularności: ChatGPT, Gemini, a później Claude.
 - W AirSlate (Instapage) zespół miał wymóg intensywnej pracy z **Claude Code** w codziennym developmencie. Korzystali też z **CodeRabbit** (AI code review w pull requestach).
 - W produkcie Instapage współtworzył funkcje oparte na AI (generowanie stron przez AI, tworzenie JSON-LD wspierane przez AI), po stronie frontendu.
-- Prywatnie z pomocą Claude „zvibecodował” grę przeglądarkową: grywalne demo stało po 1 dniu, drugiego dnia poprawki błędów. Gra jest niedokończona i udostępniona tylko znajomym (wewnętrzny humor, nie jest publiczna). Ma plany jej rozwoju.
+- Prywatnie z Claude Code buduje **wieloosobową grę karcianą online** (szczegóły w sekcji „Projekty poza pracą”). Grywalne demo stało po 1 dniu, drugiego dnia poprawki błędów, potem dalszy rozwój (ok. 90 commitów, X–XI 2026). Pracuje z AI w ustrukturyzowany sposób: plik `CLAUDE.md` z instrukcjami dla AI, dziennik postępów, roadmapa, dokumenty decyzji architektonicznych (ADR).
 - Z pomocą AI przygotował sobie materiały do nauki i rozmów technicznych: kompendium wiedzy ze swojego stacku (TypeScript, Angular, dostępność, Node.js i in.) z pytaniami o różnym poziomie trudności oraz własny zestaw zadań do ćwiczenia live codingu z automatycznie sprawdzającymi się testami (zamiast płatnych platform). Materiały są prywatne, nieopublikowane.
 - Formalnych kursów z AI nie robił. Wiedza pochodzi z praktyki.
 - Ten agent rekrutacyjny jest pierwszym zbudowanym przez niego agentem AI z własnym backendem. Powstał z Claude Code: Przemek projektował, podejmował decyzje, nadzorował i weryfikował, a większość kodu wygenerowało AI.
 
 ## Projekty poza pracą (GitHub: github.com/Przemysl4wR4k)
+- **Wieloosobowa gra karciana online na telefon** (2026, repo prywatne, w toku; udostępniona tylko znajomym, bo treść to wewnętrzne żarty, a nie produkt publiczny). Budowana z Claude Code, Przemek pełni rolę projektanta i nadzorującego. Zakres techniczny:
+  - monorepo TypeScript (pnpm workspaces) ze współdzielonym silnikiem zasad gry dla klienta i serwera,
+  - **autorytatywny serwer multiplayer w Node.js (Colyseus)**: pokoje, lobby, reconnect, synchronizacja stanu 2–6 graczy, walidacja wiadomości od klienta (zod),
+  - klient: Phaser 3 + Vite, z planem opakowania w aplikację mobilną (Capacitor),
+  - ukrywanie informacji między graczami po stronie serwera (np. wykrył i naprawił wyciek identyfikatorów kart z cudzej ręki),
+  - testy w Vitest (w tym testy regresji), własne narzędzie E2E (dwie przeglądarki + lokalny serwer), boty AI do gry oraz symulacje setek rozgrywek do balansowania postaci,
+  - CI w GitHub Actions oraz skrypty wdrożeniowe na VPS (usługa systemd, skrypty setup/deploy).
+  - Ze względu na treść nie jest pokazywana publicznie. Można ją omówić na rozmowie.
 - **trading-board-recruitment-app** (2026): zadanie rekrutacyjne w Angular 18. Tabela zleceń z profitem przeliczanym na żywo z kwotowań WebSocket (jedno połączenie, automatyczne wznawianie z backoffem, buforowanie ticków), Signals do zarządzania stanem bez zewnętrznych bibliotek, własne komponenty bez bibliotek UI, 69 testów jednostkowych, GitHub Actions (typecheck, testy, build, deploy na GitHub Pages).
 - **Strona dla gabinetu psychologicznego** (2024, Angular 17): realne zlecenie dla klienta, wygląd i funkcje ustalane bezpośrednio z klientem. Strona działa, dalszy rozwój wstrzymany. Agent nie podaje nazwy klienta ani adresu strony (dane osoby trzeciej).
 - Mniejsze projekty ćwiczeniowe z 2024 r. (TypeScript): elevatorApp, calendarApp, weatherApp.
 
 ## Ograniczenia i obszary do rozwoju
-- **Backend:** Node.js zna na poziomie podstawowym. Główne doświadczenie komercyjne to frontend w Angularze. React również podstawowo (staż, projekty).
-- **Bazy danych:** zna SQL, ale ta wiedza jest „zakurzona”, bo w ostatnich latach pracował głównie na froncie.
-- **DevOps:** niewielkie doświadczenie. Potrafi skonfigurować podstawowe CI/CD (GitLab CI, GitHub Actions), ale administracja serwerami i infrastrukturą to nie jego mocna strona.
+- **Backend:** komercyjnie pracował głównie na froncie (Angular). Backend w Node.js zna z projektów prywatnych (serwer multiplayer w grze, kursy Node.js/Express/MongoDB na Courserze w 2021 r.) i z kontaktu z serwerem analitycznym Node.js w AirSlate, ale nie ma komercyjnego doświadczenia jako backend developer. React na poziomie podstawowym (staż, kurs, projekty).
+- **Bazy danych:** zna SQL (studia, kurs MongoDB), ale ta wiedza jest „zakurzona”, bo w ostatnich latach pracował głównie na froncie.
+- **DevOps:** niewielkie doświadczenie. Konfiguruje CI/CD (GitLab CI w pracy, GitHub Actions prywatnie) i przygotował skrypty wdrożenia gry na VPS, ale administracja serwerami i infrastrukturą nie jest jego mocną stroną.
 - **Agenci AI i integracje LLM po stronie backendu:** nowy obszar, intensywnie poznawany (m.in. w tym zadaniu).
 - **Systemy operacyjne:** pracował na Linuksie i Windowsie. Na macOS musiałby się przestawić, ale nie spodziewa się z tym problemu.
 

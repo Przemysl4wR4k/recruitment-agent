@@ -11,8 +11,10 @@ export async function GET(request: Request) {
 
   const prisma = db();
   const tokens = await prisma.accessToken.findMany({ orderBy: { createdAt: "desc" } });
+  // Count only real model calls, same as the quota check (rejected attempts are not usage).
   const usage = await prisma.usageEvent.groupBy({
     by: ["tokenId"],
+    where: { status: { in: ["OK", "ERROR", "OUTPUT_BLOCKED"] } },
     _count: { _all: true },
     _sum: { costUsd: true },
     _max: { createdAt: true },

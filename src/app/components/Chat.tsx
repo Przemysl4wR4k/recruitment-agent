@@ -10,6 +10,17 @@ type Msg = { role: "user" | "assistant"; content: string };
 const MAX_CHARS = 1000;
 const HISTORY_LIMIT = 12; // must match LIMITS.historyMessages on the server
 
+// User-facing texts for API error codes (the API itself answers in English for agents).
+const ERROR_TEXT: Record<string, string> = {
+  rate_limited: "Za dużo pytań w krótkim czasie. Spróbuj za chwilę. / Too many requests, please wait a moment.",
+  quota_exceeded:
+    "Limit pytań dla tego tokenu został wykorzystany. Napisz do kandydata: przemyslawrak8@gmail.com. / This token's question limit is used up.",
+  budget_exceeded: "Dzienny limit kosztów agenta został osiągnięty. Spróbuj jutro. / Daily cost limit reached, try tomorrow.",
+  agent_disabled: "Agent jest chwilowo wyłączony. / The agent is temporarily disabled.",
+  upstream_rate_limited: "Dostawca modelu jest przeciążony. Spróbuj za chwilę. / The model provider is busy.",
+  upstream_error: "Błąd po stronie dostawcy modelu. Spróbuj ponownie. / Model provider error, please retry.",
+};
+
 const SUGGESTIONS = [
   "Jakie ma doświadczenie komercyjne?",
   "Czego jeszcze nie umie?",
@@ -61,11 +72,12 @@ export function Chat() {
       });
       if (res.status === 401) {
         setAuth("out");
-        throw new Error("Sesja wygasła. Zaloguj się ponownie. / Session expired.");
+        throw new Error("Sesja wygasła lub token został unieważniony. Zaloguj się ponownie. / Session expired or token revoked.");
       }
       if (!res.ok || !res.body) {
         const data = await res.json().catch(() => null);
-        throw new Error(data?.error?.message ?? `HTTP ${res.status}`);
+        const code: string | undefined = data?.error?.code;
+        throw new Error((code && ERROR_TEXT[code]) ?? data?.error?.message ?? `HTTP ${res.status}`);
       }
       const reader = res.body.getReader();
       const decoder = new TextDecoder();
@@ -82,8 +94,9 @@ export function Chat() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Błąd. / Error.");
-      // Drop the empty assistant placeholder so history stays valid.
+      // Drop the empty assistant placeholder so history stays valid, and give the text back.
       setMessages((m) => (m[m.length - 1]?.content === "" ? m.slice(0, -2) : m));
+      setInput(message);
     } finally {
       setBusy(false);
     }

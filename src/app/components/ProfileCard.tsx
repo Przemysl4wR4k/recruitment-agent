@@ -84,7 +84,7 @@ export function ProfileCard() {
 
       <Section title="Stack">
         <div className="flex flex-wrap gap-1.5">
-          {["Angular", "TypeScript", "RxJS / NgRx", "Node.js (podst.)", "Next.js", "Claude Code"].map((s) => (
+          {["Angular (w tym Signals)", "TypeScript", "RxJS / NgRx", "Jest", "Node.js (podst.)", "Claude Code"].map((s) => (
             <Pill key={s}>{s}</Pill>
           ))}
         </div>

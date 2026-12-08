@@ -18,6 +18,7 @@ Zasady:
 Frontend Developer z ok. 4 lat i 2 miesięcy doświadczenia komercyjnego na pełnym etacie (04.2022–06.2026) oraz ok. 7 miesiącami płatnych staży (2021–2022). Łącznie blisko 5 lat, co w CV zaokrąglono do „5 years”. Gdy ktoś pyta o staż pracy, agent podaje ten rozbity, precyzyjny opis. Specjalizacja: aplikacje Angular w zespołach Agile/Scrum, zarządzanie stanem NgRx/RxJS, integracje z SDK firm trzecich, infrastruktura testów A/B. Swobodnie pracuje w wielu repozytoriach i warstwach rozproszonej architektury SaaS.
 
 ## Umiejętności
+- **Angular na bieżąco:** w pracy używał Angulara 12–16, a nowsze wersje z ich nowościami i nową składnią poznał samodzielnie (np. Signals do zarządzania stanem w projekcie trading-board w Angular 18).
 - **Zaawansowane:** Angular 14+, TypeScript, JavaScript (ES2020+), RxJS, NgRx, HTML5, SCSS, CSS, Jest, Jasmine, REST API, Git, Bootstrap, Webpack 5, Nx monorepo
 - **Średniozaawansowane:** testy A/B, Segment Analytics, Agile/Scrum, optymalizacja wydajności, dostępność (accessibility), SQL, Firebase, RWD, Angular Material, CI/CD (GitLab)
 - **Podstawowe:** Node.js, React, Redux, Python, Java, Kotlin
@@ -74,7 +75,7 @@ Bardzo dobrze wspomina AirSlate: świetne warunki pracy, nie miał na co narzeka
 Głównie muzyka: gra (średnio, jak sam mówi) na perkusji, obecnie uczy się gry na gitarze, dużo słucha muzyki, regularnie chodzi na koncerty i festiwale. Ostatnio głównie rock i grunge, ogólnie szeroko pojęta muzyka alternatywna, choć nie stroni też od innych gatunków, np. polskiego rapu.
 
 ## O tym agencie: jak został zbudowany (zadanie rekrutacyjne MKM Labs)
-Przemek zbudował tego agenta w ramach etapu 1 rekrutacji, w ok. 3 dni, z Claude Code. Projektował, podejmował decyzje i weryfikował, a większość kodu wygenerowało AI.
+Przemek zbudował tego agenta w ramach etapu 1 rekrutacji, z Claude Code. Projektował, podejmował decyzje i weryfikował, a większość kodu wygenerowało AI. Mimo że wcześniej nie budował agentów AI, wersja spełniająca wszystkie wymagania zadania (chat, REST API, tokeny, limity, ochrona przed prompt injection) działała na produkcji po ok. 2 godzinach od pierwszego commita, czyli w czasie zbliżonym do szacowanych przez MKM 3–5 godzin. Pozostały czas świadomie przeznaczył na dodatki: MCP i A2A, panel administratora, automatyczne testy zachowania agenta, CI, Docker i dostępność.
 - **Stack (świadomie zgodny ze stackiem MKM Labs, sprawdzonym na ich stronie):** Next.js 16 + TypeScript, hosting Vercel (region Frankfurt), baza PostgreSQL (Neon) przez Prisma, model Claude Opus 5.5 przez API Anthropic.
 - **Interfejsy:** chat w przeglądarce, REST API, serwer MCP i A2A. Zadanie wymagało jednego interfejsu programowego. Trzy to świadomy wybór, żeby agent oceniający mógł połączyć się tak, jak mu wygodnie. Wszystkie korzystają z jednego rdzenia z tymi samymi zabezpieczeniami.
 - **Wiedza:** cała baza wiedzy jest w kontekście modelu z prompt cachingiem, zamiast RAG. Przy kilku stronach wiedzy RAG dodałby złożoność i ryzyko, że wyszukiwanie pominie właściwy fragment, a model zacznie zmyślać.

@@ -113,19 +113,41 @@ Logowanie tokenem wymienia go na podpisane ciasteczko sesji (`HttpOnly`, `Secure
 
 ```mermaid
 flowchart LR
-  R[Rekruter<br/>przeglądarka] -->|cookie sesji| W[/api/chat<br/>streaming/]
-  A[Agent rekrutera] -->|Bearer| REST[/api/v1/chat/]
-  A -->|Bearer| MCP[/api/mcp/]
-  A -->|Bearer| A2A[/api/a2a/]
-  W & REST & MCP & A2A --> S[Wspólny rdzeń<br/>service.ts]
-  S --> L{Limity i budżet<br/>Postgres}
-  L --> M[Claude Opus 5.5<br/>prompt caching]
-  M --> G[Strażnik odpowiedzi]
-  G --> LOG[(Log metadanych<br/>bez treści rozmów)]
-  ADM[Panel /admin] -->|rola ADMIN| DB[(Neon Postgres<br/>tokeny, zdarzenia)]
+  subgraph K[Klienci]
+    R["Rekruter<br/>przeglądarka"]
+    A["Agent rekrutera"]
+    ADM["Admin<br/>przeglądarka"]
+  end
+
+  subgraph V["Vercel fra1 · Next.js 16"]
+    P["proxy.ts<br/>CSP z nonce dla stron"]
+    W["/api/chat<br/>streaming, cookie sesji + CSRF"]
+    REST["/api/v1/chat<br/>REST + OpenAPI"]
+    MCP["/api/mcp<br/>MCP: ask_candidate"]
+    A2A["/api/a2a<br/>A2A 0.3"]
+    AP["/api/admin/*<br/>tylko rola ADMIN"]
+    GATE["Bramka w każdej trasie<br/>kill switch → limit body →<br/>uwierzytelnienie → walidacja zod"]
+    S["service.ts<br/>wspólny rdzeń"]
+    ADMIT["admitCall<br/>blokada Postgresa: liczniki<br/>+ rezerwacja 0,05 $"]
+    CORE["core.ts<br/>cały profil w prompcie (cache)<br/>strażnik wycieku w strumieniu"]
+    SETTLE["settleCall<br/>rzeczywisty koszt i status"]
+  end
+
+  DB[("Neon Postgres · Prisma<br/>hashe tokenów, próby logowania,<br/>zdarzenia bez treści rozmów")]
+  LLM["Anthropic API<br/>Claude Opus 5.5 + fallback przy odmowie<br/>limit wydatków workspace"]
+
+  R -->|strona| P
+  R -->|fetch + cookie| W
+  A -->|Bearer| REST & MCP & A2A
+  ADM -->|cookie lub Bearer| AP
+  W & REST & MCP & A2A --> GATE --> S --> ADMIT
+  ADMIT -->|przyjęte| CORE --> SETTLE
+  ADMIT -.->|"429 / 403 / 503 + Retry-After"| S
+  CORE <--> LLM
+  ADMIT & SETTLE & AP <--> DB
 ```
 
-Kolejność w każdym zapytaniu: kill switch → limit rozmiaru body → uwierzytelnienie → walidacja (zod, schemat ścisły) → limity (minuta, godzina, limit tokenu, dzienny budżet) → model → strażnik odpowiedzi → zapis kosztu i metadanych.
+Kolejność w każdym zapytaniu: kill switch → limit rozmiaru body → uwierzytelnienie → walidacja (zod, schemat ścisły) → **atomowe przyjęcie** (pod blokadą Postgresa: limity minuty, godziny, tokenu, kosztu dziennego tokenu i budżetu globalnego, od razu rezerwacja kosztu) → model (przy odmowie filtra automatyczny fallback) → strażnik odpowiedzi → rozliczenie rezerwacji rzeczywistym kosztem. Nieuwierzytelnione żądania nie dotykają modelu ani limitów.
 
 | Warstwa | Technologia |
 |---|---|

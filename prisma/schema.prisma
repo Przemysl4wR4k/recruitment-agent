@@ -1,0 +1,80 @@
+// Data model for access control, rate limiting, cost budget and audit logging.
+// Data minimisation: we store NO message content, only metadata needed for
+// security and cost control.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum TokenRole {
+  REVIEWER // can talk to the agent (web, REST, MCP, A2A)
+  ADMIN // can also manage tokens and see usage
+}
+
+enum Channel {
+  WEB
+  REST
+  MCP
+  A2A
+}
+
+enum EventStatus {
+  OK
+  ERROR
+  RATE_LIMITED
+  QUOTA_EXCEEDED
+  BUDGET_EXCEEDED
+  OUTPUT_BLOCKED
+}
+
+model AccessToken {
+  id          String    @id @default(cuid())
+  label       String // e.g. "MKM reviewer 1"; no personal data required
+  /// SHA-256 hex of the raw token. The raw token is shown once at creation and never stored.
+  tokenHash   String    @unique
+  /// First characters of the raw token, to recognise it in the admin panel.
+  tokenPrefix String
+  role        TokenRole @default(REVIEWER)
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  /// Lifetime cap on agent calls for this token.
+  maxRequests Int       @default(300)
+  usage       UsageEvent[]
+}
+
+model UsageEvent {
+  id               String      @id @default(cuid())
+  createdAt        DateTime    @default(now())
+  tokenId          String?
+  token            AccessToken? @relation(fields: [tokenId], references: [id], onDelete: SetNull)
+  channel          Channel
+  status           EventStatus
+  inputTokens      Int         @default(0)
+  outputTokens     Int         @default(0)
+  cacheReadTokens  Int         @default(0)
+  cacheWriteTokens Int         @default(0)
+  costUsd          Decimal     @default(0) @db.Decimal(10, 6)
+  latencyMs        Int         @default(0)
+  messageChars     Int         @default(0)
+  /// Names of heuristic prompt-injection patterns that matched (no message text).
+  injectionSignals String[]
+
+  @@index([tokenId, createdAt])
+  @@index([createdAt])
+}
+
+/// Failed logins and other auth events keyed by a salted IP hash (no raw IPs stored).
+model AuthAttempt {
+  id        String   @id @default(cuid())
+  createdAt DateTime @default(now())
+  ipHash    String
+  success   Boolean
+
+  @@index([ipHash, createdAt])
+}

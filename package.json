@@ -3,24 +3,50 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "knowledge": "node scripts/build-knowledge.mjs",
+    "generate": "npm run knowledge && prisma generate",
+    "predev": "npm run generate",
     "dev": "next dev",
+    "prebuild": "npm run generate",
     "build": "next build",
+    "typecheck": "npm run generate && next typegen && tsc --noEmit",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "token": "npm run generate && tsx scripts/create-token.mts",
+    "test": "npm run knowledge && vitest run",
+    "eval": "node evals/run.mjs --judge",
     "start": "next start",
     "lint": "eslint"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@neondatabase/serverless": "1.2.2",
+    "@prisma/adapter-neon": "7.10.1",
+    "@prisma/client": "7.10.1",
     "next": "16.5.1",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/node": "^24.19.4",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "dotenv": "18.0.10",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "prisma": "7.10.1",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "tsx": "4.23.15",
+    "typescript": "^5",
+    "vitest": "5.1.2"
+  },
+  "overrides": {
+    "effect": "3.22.6"
+  },
+  "engines": {
+    "node": ">=22"
   }
 }

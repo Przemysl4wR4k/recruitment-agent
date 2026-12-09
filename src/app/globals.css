@@ -1,8 +1,13 @@
 @import "tailwindcss";
 
+/* Dark theme is always on (class on <html>), independent of OS preference. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #05070b;
+  --foreground: #e6e9ef;
+  --accent: #2563eb;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -12,15 +17,49 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+/* Subtle blueprint grid used as page background. */
+.bg-grid {
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* Blue glow in the top-left corner. */
+.glow {
+  background: radial-gradient(circle at 12% 0%, rgba(37, 99, 235, 0.32), transparent 42%),
+    radial-gradient(circle at 95% 100%, rgba(37, 99, 235, 0.12), transparent 40%);
+}
+
+/* Accessibility: always-visible keyboard focus, and no motion for users who opt out. */
+:focus-visible {
+  outline: 2px solid #60a5fa;
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+::selection {
+  background: rgba(37, 99, 235, 0.45);
+}
+
+/* Thin, dark scrollbars. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
 }

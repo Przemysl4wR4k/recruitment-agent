@@ -27,7 +27,7 @@ function buildServer(token: AuthedToken) {
       inputSchema: {
         question: z.string().min(1).max(LIMITS.messageChars).describe("The question, in Polish or English."),
         history: z
-          .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().max(LIMITS.historyMessageChars) }))
+          .array(z.object({ role: z.enum(["user", "assistant"]), content: z.string().min(1).max(LIMITS.historyMessageMaxChars).describe(`Longer turns are trimmed to ${LIMITS.historyMessageChars} characters.`) }))
           .max(LIMITS.historyMessages)
           .optional()
           .describe("Optional previous turns, oldest first."),

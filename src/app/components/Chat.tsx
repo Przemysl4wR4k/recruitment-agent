@@ -10,7 +10,7 @@ type Msg = { role: "user" | "assistant"; content: string };
 const MAX_CHARS = 1000;
 const HISTORY_LIMIT = 12; // must match LIMITS.historyMessages on the server
 const HISTORY_MESSAGE_CHARS = 4000; // must match LIMITS.historyMessageChars
-const BODY_BUDGET_BYTES = 28_000; // below LIMITS.bodyBytes (32 000), leaves room for the new message
+const BODY_BUDGET_BYTES = 56_000; // below LIMITS.bodyBytes (64 000), leaves room for the new message
 
 /** History the server will accept: recent turns, each trimmed, oldest dropped until the body fits. */
 function boundedHistory(messages: Msg[]): Msg[] {

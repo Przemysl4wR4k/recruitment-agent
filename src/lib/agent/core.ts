@@ -5,7 +5,9 @@ import { CANARY, SYSTEM_PROMPT } from "./prompt";
 
 // Credentials come from ANTHROPIC_API_KEY in the environment (Vercel env var /
 // .env.local). Never hardcoded, never sent to clients.
-const client = new Anthropic({ maxRetries: 2, timeout: 45_000 });
+// Timeout x (retries + 1) plus backoff stays under the routes' maxDuration of 60 s, so the
+// function is never killed before the usage of a failed call is settled.
+const client = new Anthropic({ maxRetries: 1, timeout: 25_000 });
 
 export type AgentUsage = {
   inputTokens: number;
@@ -186,32 +188,34 @@ export async function runAgentStream(
     if (!blocked) throw new AgentStreamError(err, partialUsage(stream.currentMessage, buffer.length));
   }
 
+  // The outcome (and its cost) is fixed before the trailing writes: if the client is gone by
+  // then, the write fails but the error still carries the usage of the completed call.
+  const writeTail = (chunks: string[], usage: AgentUsage) => {
+    try {
+      for (const c of chunks) onText(c);
+    } catch (err) {
+      throw new AgentStreamError(err, usage);
+    }
+  };
+
   if (blocked) {
-    onText("\n\n" + LEAK_FALLBACK);
     // The aborted call still cost money: count what was used so far toward the budget.
     const partial = stream.currentMessage;
-    return {
-      reply: LEAK_FALLBACK,
-      model: partial?.model ?? MODEL,
-      stopReason: "guard_blocked",
-      outputBlocked: true,
-      usage: partialUsage(partial, buffer.length),
-    };
+    const usage = partialUsage(partial, buffer.length);
+    writeTail(["\n\n" + LEAK_FALLBACK], usage);
+    return { reply: LEAK_FALLBACK, model: partial?.model ?? MODEL, stopReason: "guard_blocked", outputBlocked: true, usage };
   }
   final = final!;
+  const usage = computeUsage(final);
+  const tail: string[] = [];
   if (final.stop_reason === "refusal") {
-    onText((emitted > 0 ? "\n\n" : "") + REFUSAL_REPLY);
+    tail.push((emitted > 0 ? "\n\n" : "") + REFUSAL_REPLY);
   } else if (buffer.length > emitted) {
-    onText(buffer.slice(emitted));
+    tail.push(buffer.slice(emitted));
   }
-  if (final.stop_reason === "max_tokens") onText(" …");
-  if (!buffer.trim() && final.stop_reason !== "refusal") onText(REFUSAL_REPLY);
+  if (final.stop_reason === "max_tokens") tail.push(" …");
+  if (!buffer.trim() && final.stop_reason !== "refusal") tail.push(REFUSAL_REPLY);
+  writeTail(tail, usage);
 
-  return {
-    reply: buffer,
-    model: final.model,
-    stopReason: final.stop_reason,
-    outputBlocked: false,
-    usage: computeUsage(final),
-  };
+  return { reply: buffer, model: final.model, stopReason: final.stop_reason, outputBlocked: false, usage };
 }

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { requireAdmin } from "@/lib/admin";
 import { db } from "@/lib/db";
 import { jsonError, readJsonBody } from "@/lib/http";
+import { BILLABLE_WHERE } from "@/lib/limits";
 import { createAccessToken } from "@/lib/tokens";
 
 /** GET /api/admin/tokens: list tokens with usage (never the raw tokens; they are not stored). */
@@ -14,7 +15,7 @@ export async function GET(request: Request) {
   // Count only real model calls, same as the quota check (rejected attempts are not usage).
   const usage = await prisma.usageEvent.groupBy({
     by: ["tokenId"],
-    where: { status: { in: ["OK", "ERROR", "OUTPUT_BLOCKED"] } },
+    where: BILLABLE_WHERE,
     _count: { _all: true },
     _sum: { costUsd: true },
     _max: { createdAt: true },

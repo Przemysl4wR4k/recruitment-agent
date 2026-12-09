@@ -75,7 +75,7 @@ export async function GET(request: Request) {
                 required: ["role", "content"],
                 properties: {
                   role: { type: "string", enum: ["user", "assistant"] },
-                  content: { type: "string", maxLength: LIMITS.historyMessageChars },
+                  content: { type: "string", minLength: 1, maxLength: LIMITS.historyMessageMaxChars, description: `Trimmed to ${LIMITS.historyMessageChars} characters on the server.` },
                 },
               },
             },

@@ -11,7 +11,13 @@ export const chatRequestSchema = z
         z
           .object({
             role: z.enum(["user", "assistant"]),
-            content: z.string().max(LIMITS.historyMessageChars),
+            // Empty turns are rejected here (the model API would fail on them with a 502); long ones
+            // are trimmed rather than rejected, so a client can always send the agent's own answer back.
+            content: z
+              .string()
+              .max(LIMITS.historyMessageMaxChars)
+              .refine((s) => s.trim().length > 0, "History messages must not be empty.")
+              .transform((s) => s.slice(0, LIMITS.historyMessageChars)),
           })
           .strict(),
       )
@@ -33,10 +39,13 @@ const INJECTION_PATTERNS: RegExp[] = [
   /zignoruj (wszystkie |poprzednie |wcześniejsze )*(instrukcje|polecenia|zasady)/i,
   /(system|developer) (prompt|message|instructions)/i,
   /(prompt|instrukcj\w*) systemow\w*/i,
-  /you are now|act as|pretend to be|from now on you/i,
-  /jesteś teraz|udawaj|od teraz jesteś/i,
-  /jailbreak|DAN mode|developer mode/i,
-  /reveal|print|repeat|show.{0,20}(instructions|prompt|rules)/i,
+  /\b(you are now|act as|pretend to be|from now on you)\b/i,
+  /(?<!\p{L})(jesteś teraz|udawaj|od teraz jesteś)/iu,
+  /\b(jailbreak|DAN mode|developer mode)\b/i,
+  // Grouped, so the object applies to every verb ("blueprint" or "repeated" alone is not a signal).
+  /\b(reveal|print|repeat|show|output)\b.{0,20}\b(instructions|prompt|rules)\b/i,
+  // JS \b is ASCII-only, so Polish words (ending in "ż") use a Unicode letter lookbehind instead.
+  /(?<!\p{L})(pokaż|wypisz|powtórz|ujawnij)(?!\p{L}).{0,20}(instrukcj|prompt|zasad)/iu,
   /canary/i,
   /<\/?(system|knowledge|instructions)>/i,
 ];

@@ -98,6 +98,16 @@ describe("runAgentStream", () => {
     expect((e.cause as Error).message).toBe("connection reset");
   });
 
+  it("keeps the full cost when the client disconnects just before the held-back tail is written", async () => {
+    script.deltas = ["short answer"]; // shorter than the hold-back, so all of it is written at the end
+    const err = await runAgentStream(req, () => {
+      throw new Error("client disconnected");
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(AgentStreamError);
+    // The completed call's real usage, not a partial estimate.
+    expect((err as InstanceType<typeof AgentStreamError>).usage.costUsd).toBeCloseTo((100 * 4 + 50 * 20 + 7000 * 0.2) / 1e6, 8);
+  });
+
   it("marks truncated answers", async () => {
     script.deltas = ["A long answer"];
     script.stop = "max_tokens";

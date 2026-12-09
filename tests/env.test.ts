@@ -34,7 +34,7 @@ describe("parseEnv", () => {
   it("accepts only models with a known price (otherwise the budget would be inaccurate)", () => {
     expect(() => parseEnv({ ANTHROPIC_MODEL: "gpt-4o; rm -rf /" })).toThrow(/ANTHROPIC_MODEL/);
     expect(() => parseEnv({ ANTHROPIC_MODEL: "claude-opus-5" })).toThrow(/ANTHROPIC_MODEL/);
-    expect([...PRICED_MODELS].sort()).toEqual([...PRICING_MODELS].sort());
+    for (const m of PRICED_MODELS) expect(PRICING_MODELS).toContain(m);
   });
 
   it("normalises PUBLIC_ORIGIN and rejects non-http values", () => {

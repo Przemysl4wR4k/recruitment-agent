@@ -12,12 +12,20 @@ export function LoginForm({ title, onSuccess }: { title: string; onSuccess: () =
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: token.trim() }),
-    });
-    setBusy(false);
+    let res: Response;
+    try {
+      res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: token.trim() }),
+      });
+    } catch {
+      // Offline, connection reset or blocked request: never leave the form stuck.
+      setError("Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie. / Connection failed, please retry.");
+      return;
+    } finally {
+      setBusy(false);
+    }
     if (res.ok) {
       setToken("");
       onSuccess();

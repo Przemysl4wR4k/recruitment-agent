@@ -165,7 +165,7 @@ Najważniejsze pliki:
 - Globalny dzienny budżet kosztów modelu (na czas oceny 5 $), liczony z rzeczywistego zużycia tokenów (także dla odpowiedzi przerwanych przez strażnika).
 - Twardy miesięczny limit wydatków na osobnym workspace Anthropic.
 - Development działa na osobnej gałęzi bazy (Neon branching), więc testy lokalne nie dotykają danych ani budżetu produkcji.
-- Limity wejścia: 1000 znaków wiadomości, 12 tur historii, 32 KB body. Limit odpowiedzi: 2048 tokenów.
+- Limity wejścia: 1000 znaków wiadomości, 12 tur historii (każda tura przycinana do 4000 znaków, puste odrzucane), 64 KB body. Limit odpowiedzi: 2048 tokenów.
 - **Kill switch:** `AGENT_DISABLED=true` natychmiast wyłącza wywołania modelu.
 
 ### Prompt injection i wycieki
@@ -209,11 +209,12 @@ Najważniejsze pliki:
 
 ### Testy jednostkowe (Vitest, w CI przy każdym pushu)
 
-50 testów kodu bezpieczeństwa, bez sieci, bazy i prawdziwego klucza (wszystko zewnętrzne jest zamockowane), w katalogu [`tests/`](tests/):
+80 testów kodu bezpieczeństwa i rozliczania kosztów, bez sieci, bazy i prawdziwego klucza (wszystko zewnętrzne jest zamockowane), w katalogu [`tests/`](tests/):
 
 - **Sesje i tokeny:** podróbka payloadu (podmiana id tokenu), zła lub obca sygnatura, wygaśnięcie, natychmiastowe unieważnienie, brak lub słaby sekret (fail closed), wyszukiwanie wyłącznie po hashu.
 - **Strażnik kanarka w streamingu:** kanarek pocięty na 3-znakowe fragmenty nie dociera do klienta nawet częściowo, a koszt przerwanej odpowiedzi jest liczony.
-- **Limity:** każda granica (minuta, godzina, limit tokenu, koszt dzienny tokenu, budżet globalny) zwraca właściwy kod i `Retry-After`.
+- **Limity:** każda granica (minuta, godzina, limit tokenu, koszt dzienny tokenu, budżet globalny) zwraca właściwy kod i `Retry-After`; rezerwacja powstaje w tej samej transakcji co odczyt liczników; odrzucone przez dostawcę wywołania nie zjadają limitu; IP do blokady logowania nie da się podrobić nagłówkiem.
+- **Koszty:** każda próba przy fallbacku modelu wyceniana osobno, snapshoty modeli dopasowywane do rodziny, nieznany model po najwyższej stawce, koszt przerwanych i zerwanych strumieni liczony zachowawczo.
 - **HTTP i admin:** CSRF dla zmian przez cookie, 401 i 403 dla admina, limit bajtów (a nie znaków), błędny JSON.
 - **Walidacja i renderer:** ścisły schemat (brak przemycanego `system`), surowy HTML i `<script>` są escapowane, linki i obrazki z odpowiedzi nie stają się aktywnymi elementami.
 
@@ -221,6 +222,19 @@ Testy sprawdziłem też „w drugą stronę”: po celowym usunięciu hold-backu
 
 ```bash
 npm test
+```
+
+### Test współbieżności na prawdziwej bazie
+
+Limity są przyjmowane **atomowo**: pod blokadą Postgresa (`pg_advisory_xact_lock`) aplikacja odczytuje liczniki i od razu zapisuje rezerwację wywołania, zanim wpuści kolejne. Równoczesne żądania widzą się więc nawzajem. [`scripts/concurrency-check.mts`](scripts/concurrency-check.mts) sprawdza to na gałęzi bazy `dev`, bez wywołań modelu:
+
+| Scenariusz | Z blokadą | Bez blokady (eksperyment) |
+|---|---|---|
+| Limit 3 zapytań, 15 żądań naraz | **3** przyjęte | 10 przyjętych |
+| Limit 8/min, 20 żądań naraz | **8** przyjętych | 10 przyjętych |
+
+```bash
+npx tsx scripts/concurrency-check.mts
 ```
 
 ### Evale zachowania agenta (na produkcji)
@@ -299,9 +313,9 @@ Obraz używa trybu standalone Next.js, działa jako użytkownik bez uprawnień r
 
 ## 8. Znane ograniczenia (świadome uproszczenia)
 
-- **Limity, limit tokenu i budżet są sprawdzane przed wywołaniem modelu**, a zużycie zapisywane po nim, bez atomowej rezerwacji. Zapytania wysłane **równocześnie** mogą więc przejść sprawdzenie razem, nawet ponad limit zapytań tokenu czy budżet dzienny. Jedno wywołanie kosztuje najwyżej ok. 0,05 $ (limit 2048 tokenów odpowiedzi), więc przekroczenie jest małe i proporcjonalne do liczby równoległych zapytań. Twardą granicą jest limit wydatków u dostawcy. Docelowo: rezerwacja w transakcji (np. `SELECT … FOR UPDATE` na tokenie) i rozliczenie po odpowiedzi.
-- **Zapis zużycia nie jest trwale ponawiany.** Jeśli baza jest niedostępna dokładnie w chwili zapisu po udanej odpowiedzi modelu, to wywołanie nie wejdzie do liczników. Docelowo: kolejka z ponawianiem albo uzgadnianie z raportem kosztów dostawcy.
-- **Blokada logowania po IP** korzysta z `x-forwarded-for`. Na Vercelu ten nagłówek ustawia platforma. Przy self-hostingu aplikacja musi stać za zaufanym reverse proxy, które nadpisuje ten nagłówek. Trzeba też ustawić `PUBLIC_ORIGIN` na publiczny adres, bo za proxy `request.url` pokazuje adres wewnętrzny (używany w sprawdzeniu CSRF i w karcie agenta).
+- **Rezerwacja to szacunek.** Na czas trwania wywołania rezerwowane jest 0,05 $, a po odpowiedzi kwota jest zastępowana rzeczywistym kosztem. Jeśli funkcja zostanie przerwana, rezerwacja zostaje, czyli błąd jest po bezpiecznej stronie. Przy bardzo dużej liczbie jednoczesnych żądań część dostaje 429 z prośbą o ponowienie (kolejka na blokadzie ma limit 10 s).
+- **Jedna globalna blokada przyjmowania wywołań** porządkuje je po kolei (trwa kilka milisekund). Przy tej skali to zaleta (prostota i pewność), ale przy dużym ruchu należałoby przejść na blokady per token i osobny licznik budżetu.
+- **Blokada logowania po IP** korzysta na Vercelu z nagłówka ustawianego przez platformę (`x-vercel-forwarded-for`), a przy self-hostingu z ostatniego wpisu `X-Forwarded-For`, czyli dopisanego przez reverse proxy (wpisów podanych przez klienta nie bierze pod uwagę). Aplikacja musi więc stać za zaufanym proxy. Trzeba też ustawić `PUBLIC_ORIGIN` na publiczny adres, bo za proxy `request.url` pokazuje adres wewnętrzny (używany w sprawdzeniu CSRF i w karcie agenta).
 - **Evale nie są uruchamiane w CI**, bo kosztują i wymagają tokenu do produkcji. Uruchamiane są ręcznie, a wynik jest commitowany do [`evals/RESULTS.md`](evals/RESULTS.md).
 - **Ochrona przed prompt injection nie jest gwarancją.** To otwarty problem całej branży. Dlatego architektura zakłada, że model może zostać zmanipulowany, i ogranicza skutki: brak narzędzi, sekretów i dostępu do danych.
 

@@ -155,11 +155,11 @@ Najważniejsze pliki:
 ### Dostęp
 - **Tokeny:** 256-bitowe, losowe. W bazie trzymany jest tylko **hash SHA-256**, prefiks do rozpoznania w panelu, rola (`REVIEWER` / `ADMIN`), data ważności i limit zapytań. Unieważnienie działa natychmiast, także dla aktywnych sesji (sesja jest sprawdzana w bazie przy każdym zapytaniu).
 - **Funkcje administracyjne** (`/admin`, `/api/admin/*`) zawsze wymagają roli `ADMIN`.
-- **Web:** ciasteczko sesji podpisane HMAC, ochrona CSRF przez sprawdzanie `Origin`, blokada logowania po 10 nieudanych próbach w 15 minut (IP przechowywane jako HMAC, nie wprost).
+- **Web:** ciasteczko sesji podpisane HMAC, ochrona CSRF przez sprawdzanie `Origin`, blokada logowania po 20 nieudanych próbach w 5 minut (IP przechowywane jako HMAC, nie wprost).
 - **Klucz Anthropic** istnieje tylko jako zmienna środowiskowa na serwerze. Rekruterzy dostają wyłącznie własne, ograniczone tokeny.
 
 ### Koszty i nadużycia (ochrona przed „denial of wallet”)
-- Rate limit na token: 8 wywołań modelu na minutę i 60 na godzinę (`429` + `Retry-After`). Liczą się tylko prawdziwe wywołania modelu, więc odrzucone próby nie przedłużają blokady.
+- Rate limit na token: 30 wywołań modelu na minutę i 300 na godzinę (dobrane tak, żeby automatyczny tester zadający pytania jedno po drugim się nie zatrzymał; koszty ograniczają osobne limity dzienne) (`429` + `Retry-After`). Liczą się tylko prawdziwe wywołania modelu, więc odrzucone próby nie przedłużają blokady.
 - Limit zapytań na cały okres ważności tokenu.
 - Dzienny limit kosztów na token (na czas oceny 2 $), żeby jeden klient, np. automatyczny test, nie wyczerpał budżetu wszystkim.
 - Globalny dzienny budżet kosztów modelu (na czas oceny 5 $), liczony z rzeczywistego zużycia tokenów (także dla odpowiedzi przerwanych przez strażnika).
@@ -230,8 +230,10 @@ Limity są przyjmowane **atomowo**: pod blokadą Postgresa (`pg_advisory_xact_lo
 
 | Scenariusz | Z blokadą | Bez blokady (eksperyment) |
 |---|---|---|
-| Limit 3 zapytań, 15 żądań naraz | **3** przyjęte | 10 przyjętych |
-| Limit 8/min, 20 żądań naraz | **8** przyjętych | 10 przyjętych |
+| Limit 3 zapytań tokenu, 15 żądań naraz | **3** przyjęte | 10 przyjętych |
+| Limit kosztu tokenu 1 $ (rezerwacja 0,05 $ = 20 wywołań w toku), 42 żądania naraz | **20** przyjętych, reszta odrzucona | – |
+
+Żądania, które przy dużym wybuchu nie zmieszczą się w 10-sekundowej kolejce na blokadzie, dostają `429` z `Retry-After: 5`. Limitu nie da się w ten sposób przekroczyć, a klient wysyłający pytania po kolei w ogóle tego nie odczuje.
 
 ```bash
 npx tsx scripts/concurrency-check.mts

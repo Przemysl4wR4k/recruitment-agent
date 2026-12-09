@@ -20,7 +20,10 @@ export const RATE = {
   // One token can use at most this much per UTC day, so a single client (e.g. an
   // automated test run) cannot exhaust the global budget for everyone else.
   tokenDailyBudgetUsd: ENV.TOKEN_DAILY_BUDGET_USD,
-  loginFailuresPer15Min: 10,
+  // Brute force against 256-bit tokens is hopeless anyway: this is defence in depth, tuned so a
+  // reviewer sharing an office IP with an automated security test is not locked out for long.
+  loginFailures: 20,
+  loginWindowMinutes: 5,
 } as const;
 
 /**
@@ -218,9 +221,9 @@ export function clientIpHash(request: Request): string {
 
 export async function tooManyFailedLogins(ipHash: string): Promise<boolean> {
   const failures = await db().authAttempt.count({
-    where: { ipHash, success: false, createdAt: { gte: new Date(Date.now() - 15 * 60_000) } },
+    where: { ipHash, success: false, createdAt: { gte: new Date(Date.now() - RATE.loginWindowMinutes * 60_000) } },
   });
-  return failures >= RATE.loginFailuresPer15Min;
+  return failures >= RATE.loginFailures;
 }
 
 export async function recordLogin(ipHash: string, success: boolean): Promise<void> {

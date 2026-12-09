@@ -30,7 +30,7 @@ export function LoginForm({ title, onSuccess }: { title: string; onSuccess: () =
       setToken("");
       onSuccess();
     } else if (res.status === 429) {
-      setError("Zbyt wiele nieudanych prób. Spróbuj za 15 minut. / Too many attempts.");
+      setError("Zbyt wiele nieudanych prób. Spróbuj ponownie za kilka minut. / Too many attempts, try again in a few minutes.");
     } else {
       setError("Nieprawidłowy, wygasły lub unieważniony token. / Invalid, expired or revoked token.");
     }

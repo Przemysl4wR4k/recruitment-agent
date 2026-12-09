@@ -9,8 +9,8 @@ describe("parseEnv", () => {
     expect(parseEnv({})).toEqual({
       PUBLIC_ORIGIN: undefined,
       ANTHROPIC_MODEL: "claude-opus-5-5",
-      RATE_PER_MINUTE: 8,
-      RATE_PER_HOUR: 60,
+      RATE_PER_MINUTE: 30,
+      RATE_PER_HOUR: 300,
       DAILY_BUDGET_USD: 3,
       TOKEN_DAILY_BUDGET_USD: 1,
     });

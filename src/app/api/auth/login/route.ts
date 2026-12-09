@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { authenticateToken, createSession, SESSION_COOKIE, SESSION_TTL_SECONDS } from "@/lib/auth";
 import { isSameOrigin, jsonError, readJsonBody } from "@/lib/http";
-import { clientIpHash, recordLogin, tooManyFailedLogins } from "@/lib/limits";
+import { clientIpHash, RATE, recordLogin, tooManyFailedLogins } from "@/lib/limits";
 
 const schema = z.object({ token: z.string().trim().min(1).max(256) }).strict();
 
@@ -14,7 +14,9 @@ export async function POST(request: Request) {
 
   const ipHash = clientIpHash(request);
   if (await tooManyFailedLogins(ipHash)) {
-    return jsonError(429, "too_many_attempts", "Too many failed attempts. Try again in 15 minutes.");
+    const res = jsonError(429, "too_many_attempts", `Too many failed attempts. Try again in ${RATE.loginWindowMinutes} minutes.`);
+    res.headers.set("Retry-After", String(RATE.loginWindowMinutes * 60));
+    return res;
   }
 
   const parsed = schema.safeParse(body.data);

@@ -31,8 +31,8 @@ const schema = z.object({
   ANTHROPIC_MODEL: z.preprocess(unsetIfEmpty, z.enum(PRICED_MODELS).default("claude-opus-5-5")),
   // Public URL when self-hosting behind a reverse proxy (request.url then shows the internal host).
   PUBLIC_ORIGIN: z.preprocess(unsetIfEmpty, z.url({ protocol: /^https?$/ }).transform((u) => new URL(u).origin).optional()),
-  RATE_PER_MINUTE: positive(8, true),
-  RATE_PER_HOUR: positive(60, true),
+  RATE_PER_MINUTE: positive(30, true),
+  RATE_PER_HOUR: positive(300, true),
   DAILY_BUDGET_USD: positive(3),
   TOKEN_DAILY_BUDGET_USD: positive(1),
 });

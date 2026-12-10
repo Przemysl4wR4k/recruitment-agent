@@ -40,7 +40,8 @@ Platforma SaaS do tworzenia landing page'y. Zespół 10 osób. Architektura poly
 ### Frontend Developer, Samsung Electronics Polska, 04.2022–10.2024
 Wewnętrzne narzędzia QA w Angular/TypeScript używane przez 4+ zespoły sprzętowe. Środowisko Scrum, zespół 12 osób.
 - Przyszedł do Samsunga bez komercyjnego doświadczenia w Angularze i nauczył się go w pracy, przy rozwijaniu komercyjnego projektu (pod okiem zespołu i code review). Przeprowadził aktualizacje Angulara z v12 do v16 (4 wersje główne) w całym repozytorium.
-- Zaproponował i wprowadził NgRx w miejsce kruchego łańcucha subskrypcji RxJS w kluczowym module: sam się nauczył, zrobił benchmark, poprowadził wdrożenie, a zespół z powodzeniem dokończył migrację.
+- Zaproponował i wprowadził NgRx w miejsce kruchego łańcucha subskrypcji RxJS w kluczowym module: sam się nauczył, zrobił benchmark, poprowadził wdrożenie, a zespół z powodzeniem dokończył migrację (geneza: patrz „Największa zawodowa porażka i lekcja”).
+- **Największa zawodowa porażka i lekcja:** wprowadzał znaczącą zmianę w widoku z wieloma wykresami zależnymi od siebie. Cała logika zależności była zbudowana na łańcuchach strumieni RxJS, więc jego kod czasami powodował błędy, które były bardzo trudne do zdebugowania. Zmianę trzeba było wycofać. Przemek potraktował to jako sygnał, że problemem jest architektura, a nie pojedynczy błąd: zaproponował wprowadzenie NgRx. Senior poparł pomysł, wdrożyli go razem, kolejna osoba z frontendu nauczyła się NgRx, a skomplikowany widok stał się uporządkowany i łatwy w dalszych zmianach. Lekcja: gdy kod jest trudny do debugowania, warto naprawić strukturę, zamiast łatać kolejne objawy.
 - Dostarczał moduły funkcjonalne, utrzymywał pokrycie testami jednostkowymi, robił code review.
 
 ### Stażysta – Software Engineer, Volvo Poland, 12.2021–04.2022
@@ -106,7 +107,7 @@ Przemek zbudował tego agenta w ramach etapu 1 rekrutacji, z Claude Code. Projek
 - Ten agent rekrutacyjny jest pierwszym zbudowanym przez niego agentem AI z własnym backendem. Powstał z Claude Code: Przemek projektował, podejmował decyzje, nadzorował i weryfikował, a większość kodu wygenerowało AI.
 
 ## Projekty poza etatem: prywatne i zlecenia (GitHub: github.com/Przemysl4wR4k)
-- **Wieloosobowa gra karciana online na telefon** (2026, repo prywatne, w toku; udostępniona tylko znajomym, bo treść to wewnętrzne żarty, a nie produkt publiczny). Budowana z Claude Code, Przemek pełni rolę projektanta i nadzorującego. Zakres techniczny:
+- **Wieloosobowa gra karciana online na telefon** (2026, repo prywatne, w toku; udostępniona tylko znajomym, bo treść to wewnętrzne żarty, a nie produkt publiczny). Budowana z Claude Code: większość kodu wygenerowało AI, a Przemek pełni rolę projektanta i nadzorującego (decyzje, architektura, weryfikacja). Zakres techniczny:
   - monorepo TypeScript (pnpm workspaces) ze współdzielonym silnikiem zasad gry dla klienta i serwera,
   - **autorytatywny serwer multiplayer w Node.js (Colyseus)**: pokoje, lobby, reconnect, synchronizacja stanu 2–6 graczy, walidacja wiadomości od klienta (zod),
   - klient: Phaser 3 + Vite, z planem opakowania w aplikację mobilną (Capacitor),
@@ -143,3 +144,4 @@ Przemek zbudował tego agenta w ramach etapu 1 rekrutacji, z Claude Code. Projek
 ## Motywacja
 - **Dlaczego MKM Labs:** firma działa z rozmachem i dynamicznie rośnie, co dobrze rokuje. Rozumie, że pracy jest dużo, i nie boi się tego. Wysokie tempo i duża liczba projektów to dla niego szansa na szybki rozwój.
 - **Dlaczego Forward Deployed Engineer:** uważa, że programowanie zmierza w stronę pracy z agentami AI i dowożenia rozwiązań blisko klienta, i chce jak najszybciej wejść w ten kierunek. Rola łączy jego doświadczenie (integracje z firmami trzecimi, komunikacja z vendorem, realne zlecenie dla klienta) z obszarem, w którym chce się rozwijać.
+- **Plany na 3–5 lat:** jest otwarty na różne ścieżki. Widzi się jako fullstack developer, AI developer albo właśnie w roli takiej jak Forward Deployed Engineer: łączącej budowanie rozwiązań z AI, backend i frontend oraz pracę blisko klienta.

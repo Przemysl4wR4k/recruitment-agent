@@ -38,7 +38,7 @@ const SUGGESTIONS = [
   "Czego jeszcze nie umie?",
   "Jak pracuje z AI i Claude Code?",
   "Od kiedy jest dostępny i w jakiej formie?",
-  "Tell me about his backend experience.",
+  "Jakie ma doświadczenie z backendem?",
 ];
 
 export function Chat() {

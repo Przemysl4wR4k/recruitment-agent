@@ -7,7 +7,18 @@ import { CANARY, SYSTEM_PROMPT } from "./prompt";
 // .env.local). Never hardcoded, never sent to clients.
 // Timeout x (retries + 1) plus backoff stays under the routes' maxDuration of 60 s, so the
 // function is never killed before the usage of a failed call is settled.
-const client = new Anthropic({ maxRetries: 1, timeout: 25_000 });
+const MAX_ATTEMPTS = 2;
+const client = new Anthropic({ maxRetries: MAX_ATTEMPTS - 1, timeout: 25_000 });
+
+/**
+ * Cost bound for a call whose outcome is unknown (timeout, dropped connection): the provider may
+ * have generated, and billed, a full answer on every attempt. Unknown is never assumed to be free.
+ */
+export function unknownOutcomeUsage(): AgentUsage {
+  const p = priceFor(MODEL);
+  const perAttempt = (12_000 * p.cacheWrite + LIMITS.maxOutputTokens * p.output) / 1e6;
+  return { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: MAX_ATTEMPTS * perAttempt };
+}
 
 export type AgentUsage = {
   inputTokens: number;

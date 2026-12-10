@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import type { Channel } from "@/generated/prisma/client";
 import type { AuthedToken } from "../auth";
 import { admitCall, recordEvent, settleCall, type LimitVerdict } from "../limits";
-import { AgentStreamError, runAgent, runAgentStream, type AgentResult } from "./core";
+import { AgentStreamError, runAgent, runAgentStream, unknownOutcomeUsage, type AgentResult } from "./core";
 import { detectInjectionSignals, type ChatRequest } from "./guard";
 
 /**
@@ -59,8 +59,10 @@ export async function askAgent(
     });
     return { ok: true, result };
   } catch (err) {
-    // Nothing was generated (the provider rejected or the call timed out): release the reservation.
-    await settleCall(admission.eventId, { status: "ERROR", latencyMs: Date.now() - started });
+    // A provider rejection (HTTP error) was not billed: release the reservation. A timeout or a
+    // dropped connection may have been billed, so it is counted at its upper bound, not as free.
+    const usage = err instanceof Anthropic.APIConnectionError ? unknownOutcomeUsage() : undefined;
+    await settleCall(admission.eventId, { status: "ERROR", usage, latencyMs: Date.now() - started });
     return upstreamError(err);
   }
 }

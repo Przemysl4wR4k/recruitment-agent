@@ -22,6 +22,7 @@ Frontend Developer z ok. 4 lat i 2 miesięcy doświadczenia komercyjnego na peł
 - **Zaawansowane:** Angular 14+, TypeScript, JavaScript (ES2020+), RxJS, NgRx, HTML5, SCSS, CSS, Jest, Jasmine, REST API, Git, Bootstrap, Webpack 5, Nx monorepo
 - **Średniozaawansowane:** testy A/B, Segment Analytics, Agile/Scrum, optymalizacja wydajności, dostępność (accessibility), SQL, Firebase, RWD, Angular Material, CI/CD (GitLab)
 - **Podstawowe:** Node.js, React, Redux, Python, Java, Kotlin
+- **Docker:** w AirSlate używał go na co dzień jako programista, do lokalnego uruchamiania wielu serwisów w kontenerach (polyrepo). W tym agencie przygotował Dockerfile (obraz produkcyjny bez roota, budowany w CI). Nie projektował ani nie utrzymywał komercyjnie infrastruktury kontenerowej (np. Kubernetes, orkiestracja na produkcji).
 
 ## Doświadczenie
 

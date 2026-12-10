@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, memo } from "react";
 
 /**
  * Minimal, safe Markdown renderer for model output: paragraphs, bullet/numbered
@@ -22,7 +22,8 @@ function inline(text: string): ReactNode[] {
   });
 }
 
-export function Markdown({ text }: { text: string }) {
+// Memoized: while an answer streams, earlier messages keep the same text and are not re-parsed.
+export const Markdown = memo(function Markdown({ text }: { text: string }) {
   const blocks: ReactNode[] = [];
   const lines = text.split("\n");
   let list: { ordered: boolean; items: string[] } | null = null;
@@ -77,4 +78,4 @@ export function Markdown({ text }: { text: string }) {
   flushList();
 
   return <div className="space-y-3 leading-relaxed">{blocks}</div>;
-}
+});
